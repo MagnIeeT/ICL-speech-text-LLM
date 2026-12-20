@@ -234,6 +234,47 @@ class CustomFlamingo(nn.Module):
         )
         return outputs
 
+    @torch.no_grad()
+    def score_labels(self, batch: Dict[str, Any], candidates: List[str], input_features=None) -> List[float]:
+        """log p(candidate + EOS | prompt) for each candidate name, one item (batch size 1).
+
+        AF3 input_ids already contain one <sound> token per audio frame, so logits align with
+        input_ids. All candidates are scored in one right-padded batch, with the audio
+        features repeated per candidate. `input_features` overrides the audio (silence).
+        """
+        import torch.nn.functional as F
+        input_ids = batch["input_ids"].to(self.device).long()
+        if input_ids.size(0) != 1:
+            raise ValueError("score_labels needs batch size 1")
+        tok = self.input_processor.tokenizer
+        prompt = input_ids[0][batch["attention_mask"][0].bool().to(self.device)]  # drop any padding
+        cands = [tok(c + (tok.eos_token or ""), add_special_tokens=False).input_ids for c in candidates]
+        K, P = len(cands), prompt.size(0)
+        L = P + max(len(c) for c in cands)
+        pad = tok.pad_token_id if tok.pad_token_id is not None else 0
+        ids = torch.full((K, L), pad, dtype=torch.long, device=self.device)
+        mask = torch.zeros((K, L), dtype=torch.long, device=self.device)
+        for k, c in enumerate(cands):
+            ids[k, :P] = prompt
+            ids[k, P:P + len(c)] = torch.tensor(c, device=self.device)
+            mask[k, :P + len(c)] = 1
+
+        feats = batch["input_features"] if input_features is None else input_features
+        fmask = batch["input_features_mask"]
+        reps = (K,) + (1,) * (feats.dim() - 1)
+        model_inputs = {
+            "input_ids": ids, "attention_mask": mask,
+            "input_features": feats.to(self.device, self.torch_dtype).repeat(*reps),
+            "input_features_mask": fmask.to(self.device).repeat((K,) + (1,) * (fmask.dim() - 1)),
+        }
+        with self._autocast_ctx():
+            logits = self.model(**model_inputs, return_dict=True).logits
+        scores = []
+        for k, c in enumerate(cands):
+            rows = F.log_softmax(logits[k, P - 1:P - 1 + len(c)].float(), dim=-1)
+            scores.append(round(float(rows[torch.arange(len(c)), torch.tensor(c, device=self.device)].sum()), 4))
+        return scores
+
     @classmethod
     def from_config(cls, config: Dict[str, Any]) -> "CustomFlamingo":
         logging.info("Creating CustomFlamingo from config: %s", config)

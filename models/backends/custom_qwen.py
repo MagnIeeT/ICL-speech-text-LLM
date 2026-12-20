@@ -224,6 +224,52 @@ class CustomQwen(nn.Module):
             )
             return outputs, token_log_probs
 
+    @torch.no_grad()
+    def score_labels(self, batch, candidates, input_features=None):
+        """log p(candidate + EOS | prompt) for each candidate name, one item (batch size 1).
+
+        The prompt (with audio) runs once with a KV cache; each candidate is then scored as a
+        short continuation and the cache is cropped back to the prompt. EOS is included so
+        that a name that is a prefix of another (card_issue / card_issues) is not favoured.
+        `input_features` overrides the batch's audio features (used for silent audio).
+        """
+        import torch.nn.functional as F
+        input_ids = batch["input_ids"].to(self.device).long()
+        if input_ids.size(0) != 1:
+            raise ValueError("score_labels needs batch size 1")
+        feats = batch.get("input_features") if input_features is None else input_features
+        if feats is not None:
+            feats = feats.to(self.device)
+            feats = feats.half() if self.use_fp16 else (feats.float() if feats.dtype == torch.float16 else feats)
+        fmask = batch.get("feature_attention_mask")
+        fmask = fmask.to(self.device) if fmask is not None else None
+        tok = self.input_processor.tokenizer
+        eos_id = tok.convert_tokens_to_ids(tok.eos_token)
+
+        with torch.cuda.amp.autocast(enabled=self.use_fp16):
+            out = self.model(input_ids=input_ids, attention_mask=batch["attention_mask"].to(self.device),
+                             input_features=feats, feature_attention_mask=fmask,
+                             use_cache=True, return_dict=True)
+            cache = out.past_key_values
+            if isinstance(cache, tuple):  # legacy format has no crop()
+                from transformers.cache_utils import DynamicCache
+                cache = DynamicCache.from_legacy_cache(cache)
+            prompt_len = cache.get_seq_length()
+            first = F.log_softmax(out.logits[0, -1].float(), dim=-1)
+            scores = []
+            for cand in candidates:
+                ids = tok(cand, add_special_tokens=False).input_ids + [eos_id]
+                lp = first[ids[0]]
+                if len(ids) > 1:
+                    cont = self.model.language_model(
+                        input_ids=torch.tensor([ids[:-1]], device=self.device),
+                        past_key_values=cache, use_cache=True, return_dict=True)
+                    lps = F.log_softmax(cont.logits[0].float(), dim=-1)
+                    lp = lp + lps[torch.arange(len(ids) - 1), torch.tensor(ids[1:], device=self.device)].sum()
+                    cache.crop(prompt_len)
+                scores.append(round(float(lp), 4))
+        return scores
+
     @classmethod
     def from_config(cls, config):
         logging.info(f"Creating CustomQwen from config: {config}")

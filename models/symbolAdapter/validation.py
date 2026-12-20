@@ -1,6 +1,7 @@
 """Validation logic for Symbol Adapter training and inference."""
 
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 import torch
@@ -18,6 +19,9 @@ from utils.evaluation_utils import _canonical, clean_prediction, evaluate_predic
 from .symbol_manager import SymbolManager, get_dataset_info, tokenize_batch_with_audio
 
 logger = logging.getLogger(__name__)
+
+# SCORE_LABELS=1: also score every shown name with real and silent audio (see _score_labels).
+_SCORE_LABELS = os.environ.get("SCORE_LABELS", "0") == "1"
 
 
 class ValidationManager:
@@ -162,6 +166,37 @@ class ValidationManager:
         finally:
             model.train()
 
+    def _score_labels(self, model, batch, relevant_labels, c_map):
+        """{class: [log p with audio, log p with silence]} for one item, under the shown names."""
+        import numpy as np
+        classes = list(relevant_labels)
+        shown = [c_map.get(c, c) for c in classes]
+        audio = model.score_labels(batch, shown)
+        hf_proc = getattr(self.processor, "processor", None)
+        if hf_proc is None:
+            return {c: [a, None] for c, a in zip(classes, audio)}
+        if batch.get("feature_attention_mask") is not None:  # Qwen2-Audio
+            n_frames = int(batch["feature_attention_mask"][0].sum())
+            sil = hf_proc(text=" ", audios=[np.zeros(n_frames * 160, dtype=np.float32)],
+                          return_tensors="pt", sampling_rate=16000)
+            if int(sil.feature_attention_mask[0].sum()) != n_frames:
+                raise ValueError("silent clip length does not match the audio")
+            sil_feats = sil.input_features
+        elif batch.get("input_features_mask") is not None:  # Audio Flamingo 3
+            n_frames = int(batch["input_features_mask"].sum())
+            sil, _ = hf_proc._process_audio([np.zeros(n_frames * 160, dtype=np.float32)], sampling_rate=16000,
+                                            return_attention_mask=True, padding="max_length", return_tensors="pt")
+            n_sound = int((batch["input_ids"][0] == hf_proc.audio_token_id).sum())
+            if int(sil["num_audio_tokens"][0]) != n_sound or sil["input_features"].shape[-1] != batch["input_features"].shape[-1]:
+                raise ValueError("silent clip length does not match the audio")
+            sil_feats = sil["input_features"]
+            if sil_feats.dim() > batch["input_features"].dim():
+                sil_feats = sil_feats.squeeze(0)
+        else:
+            return {c: [a, None] for c, a in zip(classes, audio)}
+        silent = model.score_labels(batch, shown, input_features=sil_feats)
+        return {c: [a, s] for c, a, s in zip(classes, audio, silent)}
+
     def _run_validation_with_utils(self, model, val_dataloader, symbol_mappings: Dict[str, Dict[str, str]], use_original_labels: bool = False):
         all_results = {}
         progress_bar = tqdm(val_dataloader, desc="Evaluating", total=len(val_dataloader), leave=False)
@@ -216,6 +251,17 @@ class ValidationManager:
                 else:
                     predictions, token_log_probs = raw, [None] * len(raw)
 
+                # Optional (SCORE_LABELS=1): log p(name | prompt) for every shown name, with the
+                # real audio and with silent audio of the same length. Used offline for
+                # silent-audio calibration; generation and metrics are unchanged.
+                label_scores = None
+                if _SCORE_LABELS and hasattr(model, "score_labels"):
+                    try:
+                        label_scores = self._score_labels(model, updated_batch, relevant_labels,
+                                                          c_map if not use_original_labels else {})
+                    except Exception as sc_exc:
+                        logger.warning("score_labels failed (%s): %s", ds_name_str, sc_exc)
+
                 for i, pred in enumerate(predictions):
                     dt_val = batch["dataset_type"][i]
                     dt_key = dt_val.value if hasattr(dt_val, "value") else str(dt_val)
@@ -238,6 +284,7 @@ class ValidationManager:
                         "symbol_log_prob": round(sum(lps), 4) if lps else None,
                         "predicted_label": conv_pred.strip(),
                         "dataset_type": dt_key,
+                        **({"label_scores": label_scores} if label_scores is not None else {}),
                     })
         finally:
             progress_bar.close()
