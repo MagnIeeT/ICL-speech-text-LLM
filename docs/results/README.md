@@ -10,4 +10,5 @@ Each file states what was run, the numbers, and what it implies.
 | [e4_naming_eval.md](e4_naming_eval.md) | RAVDESS paraphrase, label1 test, strict rescore, pre-trained Qwen (26 Nov) | IT collapses under label1; Sym is the only model better with label1 than with names; the paper undercommits |
 | [e5_trap_variants.md](e5_trap_variants.md) | A2 + span, symbol, paraphrase, KL, DPO (trained 26 Nov), unseen-task test, name-prior analysis (28 Nov) | Label names act as a learned prior that decides ambiguous audio; only the label1 gaps (about 10 points) are beyond noise |
 | [e6_name_bias.md](e6_name_bias.md) | AF3 naming test (pre-trained, IT, Sym x3 seeds) and item-level name-bias analysis on both backbones (20 Dec) | A word-level name prior is shared by all recipes and both backbones; the recipe decides whether names help or hurt |
+| [e7_calibration.md](e7_calibration.md) | Silent-audio calibration on Qwen and AF3 (pre-trained, IT, Sym, Qwen Mixed), seed 1 (21 Dec) | Helps pre-trained models a little; flat or worse for fine-tuned models, so silence does not capture the name prior |
 | [artifacts.md](artifacts.md) | Where predictions, logs and subsets live | |
