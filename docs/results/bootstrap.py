@@ -1,32 +1,40 @@
-"""Paired bootstrap of Qwen2-Audio IT vs Sym and Mixed under real names (unseen-task macro F1).
+"""Paired bootstrap between recipes (unseen-task macro F1), over test items and training seeds.
 
 Three views of uncertainty:
   item  : resample test items (stratified by task), seed-1 checkpoints only
   mean  : resample items, each recipe scored as the mean over its seeds
   both  : resample items and, independently per recipe, its seeds (with replacement)
 Also lists the delta for every seed pair.
-Usage: python3 docs/results/bootstrap.py [--n 1000]
+Usage: python docs/results/bootstrap.py [--n 1000] [--set qwen_real|af_real|af_label1|qwen_sym]
 """
 import argparse, glob, json, os
 import numpy as np
 
 M = "/home/aneeraj/training/symbol_training/metrics"
 TASKS = ["ravdess_song", "skit_s2i", "minds14_fr", "minds14_ko"]
-RUNS = {
-    "IT": ["2026-09-01/235158_*", "2026-09-01/235236_*", "2026-09-02/092914_*"],
-    "Sym": ["2026-09-02/092928_*", "2026-09-02/093100_*", "2026-09-02/093251_*"],
-    "Mixed": ["2026-11-28/nt_A0sym"],
+GEN = "fixed_generic_shuf1"
+AF = "2026-12-20/af_nt_{}_s{}"
+SETS = {
+    "qwen_real": ({"IT": [("2026-09-01/235158_*", "original"), ("2026-09-01/235236_*", "original"), ("2026-09-02/092914_*", "original")],
+                   "Sym": [("2026-09-02/092928_*", "original"), ("2026-09-02/093100_*", "original"), ("2026-09-02/093251_*", "original")],
+                   "Mixed": [("2026-11-28/nt_A0sym", "original")]},
+                  [("IT", "Sym"), ("IT", "Mixed"), ("Mixed", "Sym")]),
+    "qwen_sym": ({"IT": [(f"2026-12-21/fx_IT_s{s}", "fixed") for s in (1, 2, 3)],
+                  "Sym": [(f"2026-11-25/fx_Sym_s{s}_d1", "fixed") for s in (1, 2, 3)]},
+                 [("Sym", "IT")]),
+    "af_real": ({r: [(AF.format(r, s), "original") for s in (1, 2, 3)] for r in ("IT", "Sym")}, [("IT", "Sym")]),
+    "af_label1": ({r: [(AF.format(r, s), GEN) for s in (1, 2, 3)] for r in ("IT", "Sym")}, [("Sym", "IT")]),
 }
-COMPARE = [("IT", "Sym"), ("IT", "Mixed"), ("Mixed", "Sym")]
 
 
-def load(pattern):
+def load(src):
+    pattern, mode = src
     d = glob.glob(os.path.join(M, pattern))
     assert len(d) == 1, (pattern, d)
     f = glob.glob(os.path.join(d[0], "*_p.json"))[0]
     out = {t: [] for t in TASKS}
     for x in json.load(open(f)):
-        if x["dataset_type"] in out and x["validation_mode"] == "original":
+        if x["dataset_type"] in out and x["validation_mode"] == mode:
             out[x["dataset_type"]].append((x["text"], str(x["true_label"]).strip().lower(),
                                            str(x["predicted_label"]).strip().lower()))
     return out
@@ -48,7 +56,11 @@ def macro_f1(cnt, w):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=1000)
+    ap.add_argument("--set", default="qwen_real", choices=list(SETS))
+    ap.add_argument("--tasks", default=",".join(TASKS), help="comma-separated subset of tasks")
     args = ap.parse_args()
+    RUNS, COMPARE = SETS[args.set]
+    TASKS[:] = args.tasks.split(",")
     rng = np.random.default_rng(0)
     data = {r: [load(p) for p in ps] for r, ps in RUNS.items()}
     ref = data["IT"][0]
@@ -71,7 +83,7 @@ def main():
         return np.mean([macro_f1(counts[r][seed][t], w[t]) for t in TASKS], axis=0)
 
     point = {r: [score(r, s, ones)[0] for s in range(len(counts[r]))] for r in counts}
-    print("Point estimates (unseen-task macro F1, real names):")
+    print(f"Point estimates (unseen-task macro F1, {args.set}):")
     for r, v in point.items():
         print(f"  {r:6} seeds {[round(x, 3) for x in v]}  mean {np.mean(v):.3f}")
     boot = {r: np.stack([score(r, s, W) for s in range(len(counts[r]))]) for r in counts}  # seeds x n
