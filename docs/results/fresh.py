@@ -8,7 +8,13 @@ from difficulty import load, UNSEEN, GEN
 
 QR = {"IT": ["2026-09-01/235158_*", "2026-09-01/235236_*", "2026-09-02/092914_*"],
       "Sym": ["2026-09-02/092928_*", "2026-09-02/093100_*", "2026-09-02/093251_*"]}
-def ck(bb, st, s):
+def ck(bb, st, s=1):
+    """Prediction files for one checkpoint. st: IT, Sym, Flip (s = seed 1-3) or base (pre-trained, one run)."""
+    if st == "base":
+        if bb == "af3":
+            r = "2026-12-20/af_nt_base"; return {"real": (r, "original"), "sym": (r, "fixed"), "gen": (r, GEN)}
+        return {"real": ("2026-09-01/234052_*", "original"), "sym": ("2026-12-21/fx_base", "fixed"),
+                "gen": ("2026-12-21/cal_qa_base", "fixed")}
     if bb == "af3":
         r = f"2026-12-29/fl_af_s{s}" if st == "Flip" else f"2026-12-20/af_nt_{st}_s{s}"
         return {"real": (r, "original"), "sym": (r, "fixed"), "gen": (r, GEN)}
@@ -32,7 +38,8 @@ def agree(A, B, keys, labs):
     ks = [k for k in keys if A[k] in labs[k[0][0]] and B[k] in labs[k[0][0]]]
     return sum(A[k] == B[k] for k in ks) / len(ks), len(ks) / len(keys)
 
-for bb in ("qwen", "af3"):
+def main():
+  for bb in ("qwen", "af3"):
     print(f"\n##### {bb}")
     D = {(st, s): {n: load(*v, UNSEEN) for n, v in ck(bb, st, s).items()} for st in ("IT", "Sym", "Flip") for s in (1, 2, 3)}
     keys = sorted(set.intersection(*[set(p) for d in D.values() for p in d.values()]))
@@ -48,3 +55,7 @@ for bb in ("qwen", "af3"):
         for n in ("real", "sym", "gen"):
             sa = [agree(D[(st, a)][n], D[(st, b)][n], keys, labs)[0] for a, b in itertools.combinations((1, 2, 3), 2)]
             print(f"  seed-vs-seed agreement under {n}: {mean(sa):.0%} ({' '.join(f'{x:.0%}' for x in sa)})")
+
+
+if __name__ == "__main__":
+    main()
