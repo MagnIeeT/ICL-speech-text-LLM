@@ -8,8 +8,24 @@ from difficulty import load, UNSEEN, GEN
 
 QR = {"IT": ["2026-09-01/235158_*", "2026-09-01/235236_*", "2026-09-02/092914_*"],
       "Sym": ["2026-09-02/092928_*", "2026-09-02/093100_*", "2026-09-02/093251_*"]}
-def ck(bb, st, s=1):
-    """Prediction files for one checkpoint. st: IT, Sym, Flip (s = seed 1-3) or base (pre-trained, one run)."""
+# AF3 only: names permuted per instance so they contradict the definitions (mode "flipped",
+# predicted_label already mapped back to the class whose definition carried the answered name).
+AF3_FLIPPED = {("base", 1): "2026-09-02/153300_*",
+               ("IT", 1): "2026-09-02/151142_*", ("IT", 2): "2026-09-02/151202_*", ("IT", 3): "2026-09-02/152553_*",
+               ("Sym", 1): "2026-09-02/152609_*", ("Sym", 2): "2026-09-02/152628_*", ("Sym", 3): "2026-09-02/152838_*",
+               ("Flip", 1): "2026-09-03/015906_*", ("Flip", 2): "2026-09-03/020043_*", ("Flip", 3): "2026-09-03/020129_*"}
+
+
+def ck(bb, st, s=1, flipped=False):
+    """Prediction files for one checkpoint. st: IT, Sym, Flip (s = seed 1-3) or base (pre-trained, one run).
+    Namings: real, sym (symbols), gen (label1..N); with flipped=True also 'flip' (AF3 only)."""
+    out = _ck(bb, st, s)
+    if flipped and bb == "af3":
+        out["flip"] = (AF3_FLIPPED[(st, s)], "flipped")
+    return out
+
+
+def _ck(bb, st, s):
     if st == "base":
         if bb == "af3":
             r = "2026-12-20/af_nt_base"; return {"real": (r, "original"), "sym": (r, "fixed"), "gen": (r, GEN)}
