@@ -1,0 +1,50 @@
+"""Fresh look with IT, Sym, Flip x 3 seeds x 3 namings on both models (4 unseen tasks).
+Per checkpoint: strict macro F1 per naming; agreement between namings (same seed) and
+between seeds (same naming), the noise floor.  Usage: python docs/results/fresh.py"""
+import itertools, sys
+from statistics import mean
+sys.path.insert(0, __file__.rsplit('/', 1)[0])
+from difficulty import load, UNSEEN, GEN
+
+QR = {"IT": ["2026-09-01/235158_*", "2026-09-01/235236_*", "2026-09-02/092914_*"],
+      "Sym": ["2026-09-02/092928_*", "2026-09-02/093100_*", "2026-09-02/093251_*"]}
+def ck(bb, st, s):
+    if bb == "af3":
+        r = f"2026-12-29/fl_af_s{s}" if st == "Flip" else f"2026-12-20/af_nt_{st}_s{s}"
+        return {"real": (r, "original"), "sym": (r, "fixed"), "gen": (r, GEN)}
+    if st == "Flip":
+        r = f"2026-12-29/fl_qa_s{s}"; return {"real": (r, "original"), "sym": (r, "fixed"), "gen": (r, GEN)}
+    sym = f"2026-12-21/fx_IT_s{s}" if st == "IT" else f"2026-11-25/fx_Sym_s{s}_d1"
+    gen = f"2026-11-25/gl_{st}_s{s}_g1" if (st == "IT" or s == 1) else f"2026-12-29/gl_Sym_s{s}_g1"
+    return {"real": (QR[st][s - 1], "original"), "sym": (sym, "fixed"), "gen": (gen, "fixed")}
+
+def f1(P, keys, labs):
+    out = []
+    for t in UNSEEN:
+        ks = [k for k in keys if k[0][0] == t]; cl = labs[t]; s = 0
+        for c in cl:
+            tp = sum(P[k] == c and k[0][2] == c for k in ks); fp = sum(P[k] == c and k[0][2] != c for k in ks)
+            fn = sum(P[k] != c and k[0][2] == c for k in ks); s += 2 * tp / (2 * tp + fp + fn) if tp else 0
+        out.append(s / len(cl))
+    return mean(out)
+
+def agree(A, B, keys, labs):
+    ks = [k for k in keys if A[k] in labs[k[0][0]] and B[k] in labs[k[0][0]]]
+    return sum(A[k] == B[k] for k in ks) / len(ks), len(ks) / len(keys)
+
+for bb in ("qwen", "af3"):
+    print(f"\n##### {bb}")
+    D = {(st, s): {n: load(*v, UNSEEN) for n, v in ck(bb, st, s).items()} for st in ("IT", "Sym", "Flip") for s in (1, 2, 3)}
+    keys = sorted(set.intersection(*[set(p) for d in D.values() for p in d.values()]))
+    labs = {}
+    for (t, _, g), _ in keys: labs.setdefault(t, set()).add(g)
+    for st in ("IT", "Sym", "Flip"):
+        print(f"{st}")
+        for s in (1, 2, 3):
+            d = D[(st, s)]
+            fs = " ".join(f"{n}={f1(d[n], keys, labs):.3f}" for n in ("real", "sym", "gen"))
+            ag = " ".join(f"{a}-{b}={agree(d[a], d[b], keys, labs)[0]:.0%}(on {agree(d[a], d[b], keys, labs)[1]:.0%})" for a, b in (("real", "gen"), ("real", "sym"), ("sym", "gen")))
+            print(f"  s{s} F1 {fs} | agree {ag}")
+        for n in ("real", "sym", "gen"):
+            sa = [agree(D[(st, a)][n], D[(st, b)][n], keys, labs)[0] for a, b in itertools.combinations((1, 2, 3), 2)]
+            print(f"  seed-vs-seed agreement under {n}: {mean(sa):.0%} ({' '.join(f'{x:.0%}' for x in sa)})")
