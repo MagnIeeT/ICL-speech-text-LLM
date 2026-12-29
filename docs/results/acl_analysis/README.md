@@ -372,6 +372,31 @@ Link to the method: Sym does not combine inside one prompt, so combine outside i
 
 Methods minus IT, paired by seed: switch Qwen 1.2, 0.9, 2.4 (+1.5 ± 0.8), AF3 1.3, -0.9, 0.2 (+0.2 ± 1.1); IT = Flip else Sym 3 prompts +0.9 ± 0.6, +0.8 ± 0.8; Sym 3 prompts +0.2 ± 0.6, +0.5 ± 1.8.
 
+## 24. MAIN RESULT: missing definitions, correct names (18 jobs, 29 Dec) [missing_definition.py, partial_definitions.py, missing_definition_methods.py]
+
+Half of the classes have a name but no definition, the correct class always among them, same missing set per clip for every model. Mean of the four tasks ± std over 3 seeds.
+
+| | All definitions | Half | None (names only) | Definitions only (label1..N) |
+|---|---|---|---|---|
+| Qwen IT | 75.5 ± 0.4 | 68.4 ± 0.6 | 69.3 ± 0.6 | 66.3 ± 2.4 |
+| Qwen Sym | 69.9 ± 0.4 | 61.7 ± 3.6 | 64.4 ± 4.1 | 69.5 ± 4.1 |
+| Qwen Flip | 70.3 ± 2.0 | **46.2 ± 7.2** | 61.5 ± 1.6 | 66.7 ± 4.9 |
+| AF3 IT | 80.7 ± 0.4 | 75.2 ± 1.2 | 74.2 ± 0.9 | 73.7 ± 1.7 |
+| AF3 Sym | 78.7 ± 3.3 | 72.7 ± 2.4 | 74.9 ± 2.5 | 79.6 ± 2.5 |
+| AF3 Flip | 81.0 ± 0.2 | **60.5 ± 2.4** | 71.2 ± 1.4 | 79.4 ± 1.8 |
+
+For Flip, half the definitions are WORSE than none: Qwen -15.3 [-22.6, -8.0], AF3 -10.7 [-14.7, -7.6]. Sym -2.8 [-4.8, -0.3], -2.1 [-3.6, -0.7]. IT -0.9 [-2.9, 1.0], +0.9 [-0.9, 2.7].
+Flip's wrong answers go to classes that still have a definition 69% and 68% of the time (about 55% by chance); IT 57% and 53%, Sym 56% and 44%.
+On AF3 the three look equal with the normal prompt (79 to 81) and differ by 15 points here.
+
+**The inference methods fail here.** Missing definitions, Qwen / AF3: IT 68.4 / 75.2; switch 32.1 / 48.8; Sym 3 prompts 28.3 / 48.1; Sym 4 prompts 39.1 / 60.6; IT = Flip else Sym 3 prompts 52.7 / 66.7; 3-model vote 63.0 / 73.2. Reason: with names hidden, Sym picks the same wrong defined class twice on 26 to 66% of clips (right 0 to 22% of those). Do not claim voting or the switch as a method.
+Vote of IT, Sym, IT names only: full +0.3 ± 0.2, +0.4 ± 0.1; missing +1.3 ± 0.6, +1.2 ± 0.7. Found after looking at many rules, tiny, not a claim.
+
+Mixed training (Qwen, 1 seed) real names 57, 78, 86, 55 (69), symbols 72, label1..N 72: does not keep IT's gain with real names. DefCheck (3 seeds) about 73 with real names.
+Caveat: the correct class is always undefined, which is the hard case. Next: vary how many are missing and do not always include the correct class.
+
+Overlap: DG-ICL already reports the wrong-name test (IT keeps 21%, Sym 68%, Flip 100% of macro F1), so cite it and keep that part short. Symbol tuning (2305.08298, section 4) already reports -6.3 and -7.3 points for the 8B model with relevant labels, gains for larger ones.
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
