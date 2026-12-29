@@ -460,7 +460,7 @@ def main():
     parser.add_argument("--strip_gold_definition", action="store_true",
                         help="Counterfactual eval: drop only the gold class's definition (label name kept, other definitions intact)")
     parser.add_argument("--strip_extra_definitions", type=int, default=0,
-                        help="With --strip_gold_definition: also drop N random non-gold definitions")
+                        help="With --strip_gold_definition: also drop N random non-gold definitions, same draw per clip for every model (-1 = half of all classes in total)")
     parser.add_argument("--symbol_map_file", type=str, default=None,
                         help="JSON file(s) {ds_name: {label: symbol}}, comma-separated; the first is merged over "
                              "checkpoint mappings for all modes, each extra file runs as fixed_<stem>")

@@ -277,6 +277,8 @@ VALIDATION_MODES="${VALIDATION_MODES:-original,fresh}"                          
 VAL_FLIP_SEED="${VAL_FLIP_SEED:-0}"
 NO_LEGEND="${NO_LEGEND:-false}"
 DEFINITION_VARIANT="${DEFINITION_VARIANT:-orig}"                                  # def-sensitivity ablation: orig | paraphrase | terse | verbose (set per run; keys, NOT the _PROMPT_* constant names)
+STRIP_GOLD_DEFINITION="${STRIP_GOLD_DEFINITION:-false}"                            # true = remove the correct class's definition (name kept)
+STRIP_EXTRA_DEFINITIONS="${STRIP_EXTRA_DEFINITIONS:-0}"                            # with the above: N other definitions too; -1 = half of all classes in total
 INPUT_MODE="${INPUT_MODE:-speech_only}"                                           # speech_only (audio, main table) | text_only
 SPLIT="${SPLIT:-test}"                                                            # TEST for final paper numbers
 
@@ -392,6 +394,7 @@ python inference.py \
     --split "${SPLIT}" \
     --input_mode "${INPUT_MODE}" \
     --definition_variant "${DEFINITION_VARIANT}" \
+    $( [[ "${STRIP_GOLD_DEFINITION}" == "true" ]] && printf '%s' "--strip_gold_definition --strip_extra_definitions ${STRIP_EXTRA_DEFINITIONS}" ) \
     --metrics_dir "${METRICS_DIR}" \
     $( [[ -n "${SYMBOL_MAP_FILE}" ]] && printf '%s %s' "--symbol_map_file" "${SYMBOL_MAP_FILE}" ) \
     >> "${LOG_FILE}" 2>&1

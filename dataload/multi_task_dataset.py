@@ -395,8 +395,12 @@ class BaseMultiTaskDataset(Dataset):
                     logging.warning("strip_gold_definition: gold %r not in %s legend %s",
                                     gold, self.dataset_type, legend)
             others = [l for l in legend if l not in gold_parts]
-            n_extra = min(int(getattr(self, "strip_extra_definitions", 0)), len(others))
-            template = _strip_definitions(template, gold_parts + random.sample(others, n_extra))
+            n_extra = int(getattr(self, "strip_extra_definitions", 0))
+            if n_extra < 0:  # -1: half of all classes in total, gold included
+                n_extra = max(len(legend) // 2 - len(gold_parts), 0)
+            # Seeded per clip, so every model and naming sees the same missing definitions.
+            clip_rng = random.Random(f"{self.dataset_type}|{item[current_config.text_key]}|{gold}")
+            template = _strip_definitions(template, gold_parts + clip_rng.sample(others, min(n_extra, len(others))))
         # QA: the reading passage is TEXT (embedded into the system prompt via {text}); the
         # spoken question flows through the normal speech-audio path. Classification templates
         # have no {text} and are unaffected.
