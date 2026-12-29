@@ -175,7 +175,7 @@ Sym always answers with a listed name, so this is not a format problem. Two clas
 branch_address: its definition resembles that of ifsc_code, and Sym follows it over a good name. sad: the definition works, but the real name turns Sym away.
 Without sad, Sym beats IT on RAVDESS (Qwen 74 vs 69, AF3 67 vs 63). Mixed (1 seed) fails on the same classes (8 and 8). On AF3, sad is also the Sym weak spot (38 vs 96); branch_address is not.
 
-## 16. Combining strategies: one Sym model asked three ways is enough [best_of_both.py, best_of_both_ci.py]
+## 16. Combining strategies: plain Flip is already enough on banking, voting is not clearly better [best_of_both.py, best_of_both_ci.py, vote_split_half.py]
 
 Accuracy with right names / with wrong names (the definition counts as correct). Majority vote, ties go to the first member.
 "3 prompts" = the same checkpoint asked with names shown, with symbols and with label1..N.
@@ -191,7 +191,18 @@ Accuracy with right names / with wrong names (the definition counts as correct).
 
 Sym with 3 prompts minus IT, right names: banking Qwen +0 [-3, 3], AF3 +2 [0, 4]; emotion Qwen +1 [-6, 8], AF3 -4 [-12, 2]. Wrong names: +51 to +67.
 Control (Qwen Sym, three meaningless tags, no real names): banking 74, emotion 76. So most of the gain comes from voting over tags, not from adding the real names.
-Caveats: three passes instead of one; the recipe was picked on these test clips, so it needs a check on other data. Two of the three prompts hide the names, so robustness to wrong names is partly by design.
+Caveats: three passes instead of one. Two of the three prompts hide the names, so robustness to wrong names is partly by design.
+
+**Is voting better than plain Flip (one model, one prompt)?** Sym 3 prompts minus Flip, right names / wrong names [95% CI]:
+
+| | Qwen | AF3 |
+|---|---|---|
+| Banking | +2 [0, 5] / -1 [-4, 2] | 0 [-3, 2] / 0 [-4, 3] |
+| Emotion | +15 [6, 23] / +4 [-4, 12] | +2 [-3, 7] / -10 [-20, -1] |
+
+So on banking voting adds nothing over Flip. On emotion the two backbones disagree. Do not present voting as the main fix.
+
+**Was the recipe lucky on the test clips?** Picking the best recipe on a random half and scoring it on the other half (1000 splits) loses about 1 point on banking (Qwen 76/75 to 75/74, AF3 87/87 to 87/86) and 1 to 4 on emotion. The recipe picked is usually a Flip or Sym-symbols one, not Sym 3 prompts. A rerun on validation clips is therefore low priority; it would test new audio, not new tasks.
 
 ## Scoring fix, 29 Dec
 
