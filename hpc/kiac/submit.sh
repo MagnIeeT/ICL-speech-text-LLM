@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Usage: submit.sh smoke | batch1        DRY=1 prints the jobs without submitting them
+set -euo pipefail
+cd "$(dirname "$0")"
+C="$HOME/training/symbol_training/checkpoints"
+M="$HOME/training/symbol_training/symbol_maps"
+MAPS="$M/fixed_draw1.json,$M/generic_shuf1.json"
+AF1="$C/2026-08-29/003509_af_h-cr-m14en_nosym_swap_per_instance/lora_epoch5_final.pt"
+AF3="$C/2026-08-29/003530_af_h-cr-m14en_nosym_swap_per_instance/lora_epoch5_final.pt"
+QA3="$C/2026-08-28/235131_qa_h-cr-m14en_nosym/lora_epoch5_final.pt"
+N="${N:-0}"                         # clips per task, 0 = all
+
+job() {  # name model checkpoint(or base) VAR=value...
+  local name=$1 model=$2 ck=$3; shift 3
+  local v=(RUN_NAME="$name" MODEL_TYPE="$model" MAX_VAL_SAMPLES="$N" SPLIT=test INPUT_MODE=speech_only
+           DATASET_TYPE=ravdess_song-skit_s2i-minds14_fr-minds14_ko "$@")
+  if [[ $ck == base ]]; then v+=(UNTRAINED=true); else
+    [[ -f $ck || ${DRY:-0} == 1 ]] || { echo "missing checkpoint: $ck" >&2; exit 1; }
+    v+=(CHECKPOINT_PATH="$ck"); fi
+  if [[ ${DRY:-0} == 1 ]]; then echo "${v[*]}"; else env "${v[@]}" sbatch --export=ALL --job-name="$name" job.sbatch; fi
+}
+half()   { job "$1" "$2" "$3" VALIDATION_MODES=original STRIP_GOLD_DEFINITION=true STRIP_EXTRA_DEFINITIONS=-1; }
+names()  { job "$1" "$2" "$3" VALIDATION_MODES=original NO_LEGEND=true; }
+naming() { job "$1" "$2" "$3" VALIDATION_MODES=original,fixed SYMBOL_MAP_FILE="$MAPS"; }
+wrong()  { job "$1" "$2" "$3" VALIDATION_MODES=flipped VAL_FLIP_SEED=2; }
+
+case "${1:-}" in
+  smoke)
+    N=8; half smoke_qa_base qwen base; half smoke_af_Flip_s1_e5 flamingo "$AF1" ;;
+  batch1)
+    half  md_af_Flip_s1_e5 flamingo "$AF1"; half  md_af_Flip_s3_e5 flamingo "$AF3"
+    names no_af_Flip_s1_e5 flamingo "$AF1"; names no_af_Flip_s3_e5 flamingo "$AF3"
+    half  md_qa_base qwen base;             half  md_af_base flamingo base
+    naming fl_af_s1_e5 flamingo "$AF1";     naming fl_af_s3_e5 flamingo "$AF3"
+    wrong cf_af_Flip_s1_e5 flamingo "$AF1"; wrong cf_af_Flip_s3_e5 flamingo "$AF3"
+    half  md_qa_IT_s3_e5 qwen "$QA3";       names no_qa_IT_s3_e5 qwen "$QA3"
+    naming nt_qa_IT_s3_e5 qwen "$QA3";      wrong cf_qa_IT_s3_e5 qwen "$QA3" ;;
+  *) echo "usage: submit.sh smoke|batch1" >&2; exit 1 ;;
+esac
