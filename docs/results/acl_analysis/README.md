@@ -20,18 +20,18 @@ Qwen, banking, 3 seeds, the same shuffles for every strategy [conflict_qwen.py, 
 
 | Training | Real names | Right with label1..N | Conflict: follows definition | Conflict: follows name |
 |---|---|---|---|---|
-| Pre-trained | 50 | 45 | 7 | 38 |
+| Pre-trained | 53 | 45 | 9 | 39 |
 | IT | 76 | 65 [61, 69] | 21 [18, 24] | 49 [45, 53] |
-| Sym | 69 | 67 [60, 73] | 60 [56, 63] | 12 [8, 16] |
+| Sym | 73 | 67 [60, 73] | 63 [59, 67] | 12 [8, 16] |
 | Flip | 74 | 66 [58, 72] | 73 [69, 77] | 2 [1, 4] |
 
-Sym minus IT: neutral +2 [-5, 9], conflict +38 [34, 43]. Flip minus IT: neutral +1 [-7, 7], conflict +52 [48, 57].
+Sym minus IT: neutral +2 [-5, 9], conflict +42 [37, 46]. Flip minus IT: neutral +1 [-7, 7], conflict +52 [48, 57].
 Emotion, conflict, definition / name: IT 6 / 74, Sym 50 / 29 (seeds 74, 40, 35), Flip 69 / 7.
-Cost: with correct real names Qwen Sym is below IT by 7 [3, 11] on banking and 14 [6, 22] on emotion.
+Cost: with correct real names Qwen Sym is below IT by 3 [0, 6] on banking and 14 [6, 22] on emotion.
 Qwen IT stays confident when it follows the wrong name (mean answer probability 0.96 to 0.92; Sym 0.94 to 0.82). Same clips, but only those where the name still won.
 
 Control, banking gap to IT under the two meaningless namings, credited (symbols, label1..N) [neutral_gap_two_namings.py]:
-Qwen Sym +8, +1; Qwen Flip +9, +0; AF3 Sym +13, +8; AF3 Flip +11, +9. The conflict gaps (38 to 60) are far larger than either.
+Qwen Sym +8, +1; Qwen Flip +9, +0; AF3 Sym +13, +8; AF3 Flip +11, +9. The conflict gaps (42 to 60) are far larger than either.
 
 ## 2. Renaming scores mix different failures [renaming_gap.py, renaming_gap_new_symbols.py, spelling_rescue_check.py]
 
@@ -95,6 +95,37 @@ With category_1 to category_3, IT has no collapse (0.64). DG-ICL section "User-D
 
 Rewording definitions with real names shown changes banking answers equally often for IT, Sym and Flip (10.3, 9.5, 11.2%) [reworded_definitions.py].
 Adding one demo per class at test does not help: credited symbol accuracy IT 0.66 to 0.67, Sym 0.80 to 0.79 [test_time_demos.py].
+
+## 11. Per task (both models, 3 seeds) [per_task.py]
+
+Name-following, Sym minus IT, is negative with an interval that excludes zero in all 8 model and task pairs (-26 to -48); Flip minus IT likewise (-31 to -66).
+
+| Task | Qwen IT def/name | Qwen Sym | Qwen Flip | AF3 IT | AF3 Sym | AF3 Flip |
+|---|---|---|---|---|---|---|
+| RAVDESS-Song | 6/74 | 50/29 | 69/7 | 3/71 | 23/42 | 66/4 |
+| Skit | 25/57 | 72/12 | 79/2 | 20/68 | 72/19 | 90/2 |
+| MInDS fr | 26/55 | 74/15 | 88/2 | 35/59 | 78/12 | 94/0 |
+| MInDS ko | 12/34 | 43/8 | 53/3 | 17/49 | 53/12 | 69/3 |
+
+- Skit is the cleanest case: Qwen IT beats Sym with real names (86 vs 81), symbols (82 vs 78) and label1..N (80 vs 75), yet follows the wrong name on 57%.
+- Emotion resists symbol training: AF3 Sym still follows the name more than the definition (42 vs 23) and Qwen Sym varies by seed (definition 74, 40, 35). Only Flip removes it.
+- Korean mixes ability with preference: IT is also 14 (Qwen) and 16 (AF3) points behind Sym with label1..N, so do not lead with it.
+- On Skit the same names pull in both models (per-class name share, IT, Qwen vs AF3, r = 0.76, 14 classes). Not on MInDS fr (0.15) or ko (-0.49), which have few clips per class.
+
+## 12. The strategy, not the backbone, sets the trust on banking [definition_share.py]
+
+Definition answers as a share of definition plus name answers, Qwen / AF3: pre-trained 19 / 16, IT 30 / 29, Sym 84 / 83, Flip 97 / 98.
+Sym seeds spread by about 10 points, so part of the match is luck. It fails on emotion for Sym (63 / 35).
+
+## 13. A name is followed more when it is printed lower in the list [list_position.py]
+
+Banking, wrong-name test, class held fixed. Name share from first to last line: IT +0.39 (Qwen), +0.37 (AF3); Sym +0.37, +0.44; Flip 0.
+Line-permutation p at most 0.001 for IT and Sym; no single line drives it. The IT and Sym gap stays in every third of the list (top third 0.53 vs 0.09 and 0.57 vs 0.08).
+Caveat: definitions always sit on the same line, so position is tied to the definition. A shuffled-order run is needed to prove it.
+
+## Scoring fix, 29 Dec
+
+`parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
 
 ## Closest prior work
 

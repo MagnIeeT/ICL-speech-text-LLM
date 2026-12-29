@@ -46,6 +46,7 @@ for t in TASKS:
         if x["audio"] not in seen: seen.add(x["audio"]); KEEP.add((t,i))
 GOLD={(t,i):x["gold"] for t in TASKS for i,x in enumerate(IDS[t])}
 def canon(s): return re.sub(r"[^a-z0-9]+","_",s.strip().lower()).strip("_")
+def compact(s): return re.sub(r"[^a-z0-9]","",s.lower())
 def ed(a,b):
     p=list(range(len(b)+1))
     for i,x in enumerate(a,1):
@@ -56,13 +57,14 @@ def ed(a,b):
 EW={"neutral":"neutral","calm":"calm","relaxed":"calm","peaceful":"calm","happy":"happy","happiness":"happy","joy":"happy","joyful":"happy","sad":"sad","sadness":"sad","sorrow":"sad","sorrowful":"sad","angry":"angry","anger":"angry","rage":"angry","irritation":"angry","fear":"fearful","fearful":"fearful","terror":"fearful","anxiety":"fearful"}
 def parse(raw,t,shown):
     """returns (kind, class). shown: class -> displayed name"""
-    r=raw.strip().lower(); inv={canon(v):c for c,v in shown.items()}; cr=canon(r)
+    r=raw.strip().lower(); inv={compact(v):c for c,v in shown.items()}; cr=canon(r)
     if t=="skit_s2i" and cr=="unauthorized_transaction" : cr="unauthorised_transaction"
-    if cr in inv: return "listed",inv[cr]
+    if compact(cr) in inv: return "listed",inv[compact(cr)]   # cardIssues = card issues = card_issues
     toks=re.findall(r"[^\W_]+",r)
-    head=canon(r.split(":")[0])
+    head=compact(r.split(":")[0])
     if head in inv: return "listed+text",inv[head]
-    if cr in DEF[t]: return "hidden",cr
+    own={compact(c):c for c in DEF[t]}
+    if compact(cr) in own: return "hidden",own[compact(cr)]
     if len(cr)>=8:
         for c,d in DEF[t].items():
             if canon(d)==cr or canon(d) in cr or cr in canon(d): return "definition",c
