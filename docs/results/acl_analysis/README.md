@@ -312,6 +312,24 @@ With correct names, the clips where they differ show which strategy a task needs
 Caution on emotion: on Qwen, Sym x3 does as well as IT on these clips (50 vs 51), so the loss is from Sym reading the real names, not from definitions being useless. On AF3 it does not (25 vs 39).
 Even a perfect choice between IT and Flip on these clips is right only 43 to 69% of the time.
 
+## 21. Agreement rule on Skit, French and Korean, and why emotion should stay in the paper [three_tasks_rules.py]
+
+Correct names, full definitions. Skit / French / Korean / mean, then mean minus IT [95% range], seeds above IT.
+
+| Rule | Qwen | AF3 |
+|---|---|---|
+| IT alone | 85.5 / 86.2 / 55.7 / 75.8 | 90.8 / 95.9 / 67.5 / 84.8 |
+| Sym alone | 81.3 / 87.4 / 50.1 / 73.0 | 91.8 / 93.7 / 67.8 / 84.4 |
+| Flip alone | 77.5 / 88.7 / 54.3 / 73.5 | 91.7 / 96.2 / 73.7 / 87.2 |
+| IT = Flip, else Sym | 83.4 / 89.6 / 54.3 / 75.8, -0.0 [-2.5, 2.2], 2/3 | 92.0 / 96.5 / 70.9 / 86.5, +1.7 [0.4, 3.2], 3/3 |
+| IT = Flip, else Sym 3 prompts | 83.3 / 89.9 / 58.0 / 77.1, +1.3 [-0.7, 3.4], 3/3 | 92.2 / 97.2 / 71.7 / 87.0, +2.3 [0.8, 4.0], 3/3 |
+| IT = Sym, else Flip | 83.0 / 89.0 / 54.3 / 75.5, -0.4 [-2.4, 1.6], 1/3 | 91.8 / 96.5 / 72.5 / 87.0, +2.2 [0.8, 3.9], 3/3 |
+
+"IT = Sym, else Sym" is Sym alone by definition. The best single strategy differs (IT on Qwen, Flip on AF3); the rule with Sym 3 prompts is at or near the top in both: minus Flip Qwen +3.6 [1.5, 5.7], AF3 -0.2 [-1.8, 1.4].
+
+Emotion: `happy`, `sad`, `angry`, `neutral` are also CREMA-D training names. Follows-name rate by correct class: Qwen before training happy, sad, angry 100, IT 100, so already there. AF3 before training sad 4, angry 79, IT 82, 100, so IT training raised it. `calm`, not in CREMA-D, 0 to 3 for both before training and IT. Fits the idea that known emotion words are followed most, does not prove it (12 to 24 clips per class).
+But MInDS English is a training task and has the same 14 labels and definitions as French and Korean, so "the names were seen in training" would remove those two as well. Keep emotion and report it separately.
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
