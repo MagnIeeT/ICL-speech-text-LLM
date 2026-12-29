@@ -330,6 +330,28 @@ Correct names, full definitions. Skit / French / Korean / mean, then mean minus 
 Emotion: `happy`, `sad`, `angry`, `neutral` are also CREMA-D training names. Follows-name rate by correct class: Qwen before training happy, sad, angry 100, IT 100, so already there. AF3 before training sad 4, angry 79, IT 82, 100, so IT training raised it. `calm`, not in CREMA-D, 0 to 3 for both before training and IT. Fits the idea that known emotion words are followed most, does not prove it (12 to 24 clips per class).
 But MInDS English is a training task and has the same 14 labels and definitions as French and Korean, so "the names were seen in training" would remove those two as well. Keep emotion and report it separately.
 
+## 22. Method from the insight: definition expert, name expert, and a switch [stable_definition_switch.py]
+
+IT is good at names, Sym at definitions. Ask Sym twice with names hidden (symbols, then label1..N; same definitions). Same answer twice = the definitions are clear, take it. Different = ask IT with the normal prompt. No correct answers needed; 2 models, 3 prompts.
+
+Sym, names hidden, correct names for IT, 3 seeds:
+
+| Task | Model | Stable clips | Right when stable | Not stable: better of the two definition prompts | Not stable: IT |
+|---|---|---|---|---|---|
+| Emotion | Qwen | 78% | 81 | 54 | 58 |
+| | AF3 | 67% | 75 | 34 | 48 |
+| Skit | Qwen | 84% | 86 | 36 | 64 |
+| | AF3 | 86% | 98 | 48 | 51 |
+| French | Qwen | 76% | 93 | 63 | 72 |
+| | AF3 | 82% | 98 | 80 | 87 |
+| Korean | Qwen | 69% | 70 | 23 | 38 |
+| | AF3 | 68% | 76 | 65 | 57 |
+
+Accuracy (emotion, Skit, French, Korean, mean), minus IT: Qwen 77.0, 82.4, 88.4, 60.2, 77.0, +1.5 [-0.6, 3.9], 3/3 seeds; AF3 65.9, 91.7, 96.2, 70.0, 81.0, +0.2 [-1.6, 2.2], 2/3. So the switch is a good signal, the accuracy gain is small and not clear when definitions are good.
+On AF3 much of the instability is unreadable symbol answers (47% on Skit, 74% French, 39% Korean of the unstable clips), not unclear definitions.
+Several variants were compared on the same test clips (all printed by the script). Deciding test: missing definitions (md_* runs). Risk: Sym may pick the same wrong defined class twice.
+Prior work found in a quick search: Perceived Confidence Scoring (2502.07186) uses agreement over rewritten INPUTS as confidence; none found using agreement over label renamings to choose between a name-trained and a symbol-trained model. The symbol tuning paper (2305.08298) is reported to say small models can start treating relevant labels as arbitrary: check and cite, it is close to our "Sym flaw".
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
