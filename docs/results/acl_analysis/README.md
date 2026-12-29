@@ -125,7 +125,7 @@ Banking, wrong-name test, class held fixed. Name share from first to last line: 
 Line-permutation p at most 0.001 for IT and Sym; no single line drives it. The IT and Sym gap stays in every third of the list (top third 0.53 vs 0.09 and 0.57 vs 0.08).
 Caveat: definitions always sit on the same line, so position is tied to the definition. A shuffled-order run is needed to prove it.
 
-## 14. Same clues usable, different clue trusted (Qwen, 3 seeds) [names_only_test.py]
+## 14. Same clues usable, different clue trusted (both models, 3 seeds) [names_only_test.py, matched_clues.py]
 
 Banking accuracy. Names only = real names, no definitions. Definitions only = label1..N with definitions.
 
@@ -136,7 +136,30 @@ Banking accuracy. Names only = real names, no definitions. Definitions only = la
 | Sym | 73 | 66 [62, 71] | 67 | 63 / 12 |
 | Flip | 74 | 65 [61, 69] | 66 | 73 / 2 |
 
-Names only, Sym minus IT -2 [-6, 3], Flip minus IT -3 [-7, 0]. Emotion differs: names only IT 72, Sym 60, Flip 52. AF3 runs pending.
+Names only, Sym minus IT -2 [-6, 3], Flip minus IT -3 [-7, 0]. Emotion differs: names only IT 72, Sym 60, Flip 52.
+
+AF3, banking:
+
+| Training | Names + definitions | Names only | Definitions only | Conflict: definition / name |
+|---|---|---|---|---|
+| Pre-trained | 72 | 65 | 68 | 12 / 61 |
+| IT | 85 | 76 [72, 80] | 78 | 24 / 58 |
+| Sym | 86 | 79 [75, 83] | 86 | 68 / 14 |
+| Flip | 87 | 75 [72, 79] | 86 | 84 / 2 |
+
+Names only on AF3: Sym minus IT +3 [-2, 7], Flip minus IT -1 [-5, 3]. With definitions only, IT is still about 8 behind.
+
+**Matched clips, the headline test.** Only clips the same checkpoint gets right with the name alone AND with the definition alone, so both clues are known to work. In conflict, follows definition / name (banking, 95% CI for definition):
+
+| Training | Qwen | AF3 |
+|---|---|---|
+| Pre-trained | 13 / 65 [9, 19] | 15 / 79 [10, 19] |
+| IT | 21 / 63 [16, 27] | 27 / 69 [22, 33] |
+| Sym | 80 / 14 [73, 89] | 78 / 16 [72, 84] |
+| Flip | 97 / 0 [94, 99] | 96 / 1 [93, 98] |
+
+Every seed agrees. Emotion: IT 0 / 100 and 1 / 98, Sym 68 / 29 and 30 / 67, Flip 95 / 3 and 96 / 2. Read emotion with care: with label1..N, IT often answers with a free emotion word, so "definition alone" is not clean there.
+Few matched clips for Qwen on MInDS French and Korean (3 to 76 per run); Skit has 826 to 1120.
 
 ## 15. Why Sym trails IT with real names (Qwen) [why_sym_loses.py, two_classes.py]
 
