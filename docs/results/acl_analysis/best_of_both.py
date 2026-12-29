@@ -20,15 +20,16 @@ def vote(ms,t):
 N={"right":"real","wrong":"flip"}
 def res(f,ts):   # f(bb,w)-> list of member lists (one per repetition)
     return {bb:[np.mean([[100*np.mean(vote(ms,t)==G[t]) for t in ts] for ms in f(bb,N[w])]) for w in("right","wrong")] for bb in("qwen","af3")}
+same=[(1,1,1),(2,2,2),(3,3,3)]   # same seed = same swapped names on Qwen; AF3 runs all used different swaps, and so do '3 models, same training' rows: their names-wrong numbers mix prompts
 S=(1,2,3); lat=[(1,2,3),(2,3,1),(3,1,2),(1,3,2),(2,1,3),(3,2,1)]
 one=lambda st,n=None:(lambda bb,w:[[(bb,st,s,n or w)] for s in S]); three=lambda st,n=None:(lambda bb,w:[[(bb,st,s,n or w) for s in p] for p in lat[:3]])
 T={"-- single model --":None,"IT, names shown":one("IT"),"Sym, names shown":one("Sym"),"Flip, names shown":one("Flip"),"IT, names hidden (label1..N)":one("IT","gen"),"Sym, names hidden (symbols)":one("Sym","sym"),"Sym, names hidden (label1..N)":one("Sym","gen"),"Flip, names hidden (symbols)":one("Flip","sym"),
 "-- one model, 3 prompts (shown, symbols, label1..N) --":None,**{f"{st}, 3 prompts":(lambda st:(lambda bb,w:[[(bb,st,s,w),(bb,st,s,"sym"),(bb,st,s,"gen")] for s in S]))(st) for st in("IT","Sym","Flip")},
 "-- 3 models, same training (control) --":None,"IT x3, names shown":three("IT"),"Sym x3, names shown":three("Sym"),"Sym x3, symbols":three("Sym","sym"),"Flip x3, names shown":three("Flip"),
-"-- 3 models, IT + Sym + Flip --":None,"all with names shown":lambda bb,w:[[(bb,"IT",a,w),(bb,"Sym",b,w),(bb,"Flip",c,w)] for a,b,c in lat],
-"your idea: IT names, Sym symbols, Flip symbols":lambda bb,w:[[(bb,"IT",a,w),(bb,"Sym",b,"sym"),(bb,"Flip",c,"sym")] for a,b,c in lat],
-"IT names, Sym symbols, Flip names":lambda bb,w:[[(bb,"IT",a,w),(bb,"Sym",b,"sym"),(bb,"Flip",c,w)] for a,b,c in lat],
-"IT names, Sym label1..N, Flip names":lambda bb,w:[[(bb,"IT",a,w),(bb,"Sym",b,"gen"),(bb,"Flip",c,w)] for a,b,c in lat]}
+"-- 3 models, IT + Sym + Flip --":None,"all with names shown":lambda bb,w:[[(bb,"IT",a,w),(bb,"Sym",b,w),(bb,"Flip",c,w)] for a,b,c in same],
+"your idea: IT names, Sym symbols, Flip symbols":lambda bb,w:[[(bb,"IT",a,w),(bb,"Sym",b,"sym"),(bb,"Flip",c,"sym")] for a,b,c in same],
+"IT names, Sym symbols, Flip names":lambda bb,w:[[(bb,"IT",a,w),(bb,"Sym",b,"sym"),(bb,"Flip",c,w)] for a,b,c in same],
+"IT names, Sym label1..N, Flip names":lambda bb,w:[[(bb,"IT",a,w),(bb,"Sym",b,"gen"),(bb,"Flip",c,w)] for a,b,c in same]}
 if __name__=="__main__":
     print(f"{'names right / names wrong':50}  banking: Qwen      AF3        | emotion: Qwen      AF3")
     for k,f in T.items():

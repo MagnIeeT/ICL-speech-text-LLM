@@ -1,7 +1,7 @@
-# User's rule: IT (names) and Flip (definitions) agree -> take it; otherwise vote among Sym, IT, Flip. No new inference. Seed combinations: 3 rotations.
+# User's rule: IT (names) and Flip (definitions) agree -> take it; otherwise vote among Sym, IT, Flip. No new inference. Same seed for the three models: on Qwen this gives them the same swapped names. On AF3 every run used other swaps, so its names-wrong rows mix prompts.
 from clue_views import *
 import sys
-BB=[sys.argv[1]] if len(sys.argv)>1 else ["qwen","af3"]; ROT=[(1,2,3),(2,3,1),(3,1,2)]; rng=np.random.default_rng(0)
+BB=[sys.argv[1]] if len(sys.argv)>1 else ["qwen","af3"]; ROT=[(1,1,1),(2,2,2),(3,3,3)]; rng=np.random.default_rng(0)
 g=lambda bb,st,s,w,v,t:view(bb,st,s,w,v,t)
 def sym3(bb,s,w,t): A=np.stack([g(bb,"Sym",s,w,v,t) for v in("both","sym","gen")]); return np.where((A>=0).any(0),mv(A,len(LAB[t])).argmax(0),-1)
 def rest_vote(first,others,K):   # ties: first member of `others` wins

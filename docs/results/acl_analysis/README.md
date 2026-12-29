@@ -185,7 +185,7 @@ Accuracy with right names / with wrong names (the definition counts as correct).
 | IT, names shown | 1 | 1 | 76 / 21 | 85 / 24 | 74 / 6 | 69 / 3 |
 | Sym, names shown | 1 | 1 | 73 / 63 | 84 / 68 | 61 / 50 | 62 / 23 |
 | Flip, names shown | 1 | 1 | 74 / 73 | 87 / 84 | 61 / 69 | 62 / 66 |
-| IT names + Sym symbols + Flip symbols | 3 | 3 | 76 / 71 | 86 / 72 | 75 / 55 | 66 / 59 |
+| IT names + Sym symbols + Flip symbols | 3 | 3 | 76 / 71 | 86 / 72 | 74 / 54 | 65 / 58 |
 | Sym, 3 prompts | 1 | 3 | 76 / 73 | 87 / 84 | 75 / 74 | 64 / 56 |
 | Flip, 3 prompts | 1 | 3 | 74 / 74 | 87 / 87 | 70 / 70 | 64 / 66 |
 
@@ -256,19 +256,33 @@ IT leans on names, Flip on definitions. If they give the same answer, take it. A
 | | Qwen | AF3 |
 |---|---|---|
 | Names right: clips where they agree / shared answer correct | 74 / 88 | 85 / 89 |
-| Names wrong: clips where they agree | 17 | 19 |
+| Names wrong: clips where they agree | 18 | 20 (mixed prompts, see note) |
 
-Agreement drops in every task (names right 59 to 95%, names wrong 4 to 34%), so low agreement over a set of unlabelled clips is a warning that names and definitions do not match. No correct answers needed.
+Agreement drops in every task (names right 61 to 96%, names wrong 8 to 34%), so low agreement over a set of unlabelled clips is a warning that names and definitions do not match. No correct answers needed.
 
 What to do with the remaining clips (names right / names wrong, average of four tasks):
 
 | Rule | Qwen | AF3 |
 |---|---|---|
-| Vote among Sym, Flip, IT (same as a plain 3-model vote) | 73.1 / 60.0 | 81.2 / 58.3 |
-| Sym asked 3 ways | 77.0 / 72.0 | 81.8 / 77.1 |
+| Vote among Sym, Flip, IT (same as a plain 3-model vote) | 72.8 / 60.0 | 81.1 / 59.2 |
+| Sym asked 3 ways | 76.4 / 72.2 | 81.6 / 77.2 |
 | IT alone, for reference | 75.5 / 17.4 | 80.7 / 18.5 |
 
-The second rule minus IT, right names: Qwen +1.5 [-0.4, 3.6], AF3 +1.0 [-1.3, 3.2]: best so far, not significant. Needs 3 models and 5 passes. IT names only + Flip symbols gives nearly the same (76.5 / 72.0 and 82.2 / 76.8).
+The second rule minus IT, right names: Qwen +0.9 [-1.1, 3.1], AF3 +0.8 [-1.1, 2.7]: no clear gain. Needs 3 models and 5 passes. IT names only + Flip symbols gives nearly the same (76.4 / 72.4 and 81.8 / 77.2).
+
+**Is a shared answer safe on every task?** Names right, agree % / shared answer right % [agreement_control.py]:
+
+| Pair | Model | Emotion | Skit | French | Korean |
+|---|---|---|---|---|---|
+| IT + Flip | Qwen | 68 / 86 [76, 94] | 80 / 93 [91, 95] | 89 / 95 [90, 99] | 61 / 77 [67, 86] |
+| | AF3 | 74 / 79 [71, 87] | 93 / 97 [96, 98] | 96 / 99 [97, 100] | 79 / 83 [75, 90] |
+| Control: IT + IT (other seed) | Qwen | 97 / 76 | 94 / 89 | 94 / 90 | 85 / 61 |
+| | AF3 | 92 / 73 | 95 / 95 | 97 / 98 | 86 / 76 |
+
+High on Skit and French, moderate on emotion and Korean. Above the IT + IT control in all 8 cases, but on fewer clips, which by itself raises the rate. IT + Sym is similar when names are right.
+Names wrong (Qwen, same swapped names): IT + Flip 8 / 20, 26 / 89, 26 / 95, 12 / 58; IT + Sym 26 / 8, 37 / 63, 38 / 64, 18 / 42. On emotion a shared answer is not safe when names are wrong, but it is rare.
+
+**Note, 29 Dec.** Models are now paired by seed. On Qwen, seed k of IT, Sym and Flip saw the same swapped names. On AF3 all nine runs saw different ones, so every AF3 number that combines different trained models under wrong names mixes prompts and is only indicative. Results for one checkpoint are not affected.
 
 ## Scoring fix, 29 Dec
 
