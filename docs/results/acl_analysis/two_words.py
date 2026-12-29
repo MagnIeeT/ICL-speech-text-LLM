@@ -1,4 +1,4 @@
-# sad (RAVDESS) and branch_address (Skit): recall and top wrong answer per prompt, both models; and the IT-Sym gap and Sym's gain in macro F1 without the clips of these two classes. Correct names.
+# sad (RAVDESS) and branch_address (Skit): recall and top wrong answer per prompt, both models; and the IT-Sym gap and Sym's gain in macro F1 without the clips of these two classes. Correct names. Usage: python two_words.py [OUT.json]
 import io,contextlib
 with contextlib.redirect_stdout(io.StringIO()): from main_f1 import *
 W=(("ravdess_song","sad"),("skit_s2i","branch_address")); VV=("both","name","gen","sym","half")
@@ -24,3 +24,5 @@ for bb in bbs:
             B_={t:max(("name","gen","sym"),key=lambda v:np.mean([F(bb,st,s,v,t,q and q[t]) for s in SDS])) for t in TASKS}; r.append([np.mean([F(bb,st,s,"both",t,q and q[t])-F(bb,st,s,B_[t],t,q and q[t]) for t in TASKS]) for s in SDS])
         h=[[np.mean([F(bb,st,s,"half",t,q and q[t])-F(bb,st,s,"name",t,q and q[t]) for t in TASKS]) for s in SDS] for q in(None,keep)]
         print(f"  {bb:5}{st:5} gain",[f"{np.mean(x):+.1f}" for x in r],"half-none",[f"{np.mean(x):+.1f}" for x in h])
+if len(sys.argv)>1:   # recall of the class (%) and macro F1 of its task, mean over runs
+    json.dump({f"{bb}|{st}|{c}|{v}":dict(recall=float(np.mean([100*(Y1[bb,st,s,v,t][g[t]==LAB[t].index(c)]==LAB[t].index(c)).mean() for s in sd(st)])),f1=float(np.mean([F(bb,st,s,v,t) for s in sd(st)]))) for bb in bbs for st in("IT","Sym","Flip") for t,c in W for v in VV},open(sys.argv[1],"w"),indent=1)
