@@ -1,5 +1,7 @@
 # ACL analysis, 29 Dec 2026
 
+**Short version in simple words: `FINDINGS.md`.**
+
 Offline analysis of saved predictions. The only new inference is the ten Qwen conflict runs of 29 Dec. Run any script with the `qwen` env python from this folder, after `python make_ids.py ids.json` (clip list, not in git).
 `lib.py` aligns predictions to dataset clips and removes duplicate audio (RAVDESS-Song: 264 rows, 132 clips; Skit: 1400 rows, 1393 clips).
 Accuracy is the mean over tasks. Intervals are 95% bootstrap over clips and seeds. Banking = Skit, MInDS French, MInDS Korean.
@@ -396,6 +398,11 @@ Mixed training (Qwen, 1 seed) real names 57, 78, 86, 55 (69), symbols 72, label1
 Caveat: the correct class is always undefined, which is the hard case. Next: vary how many are missing and do not always include the correct class.
 
 Overlap: DG-ICL already reports the wrong-name test (IT keeps 21%, Sym 68%, Flip 100% of macro F1), so cite it and keep that part short. Symbol tuning (2305.08298, section 4) already reports -6.3 and -7.3 points for the 8B model with relevant labels, gains for larger ones.
+
+## 25. A name the model knows, lost when other classes get definitions [known_name_lost.py]
+
+Clips the same checkpoint gets right with names only. Then half of the classes get definitions, never the correct one. Still right (mean of tasks ± std over seeds), Qwen / AF3: IT 93 ± 1 / 97 ± 0, Sym 88 ± 3 / 95 ± 0, Flip 70 ± 11 / 82 ± 3. Per task Flip: 88, 76, 69, 46 / 89, 89, 82, 66 (emotion, Skit, French, Korean).
+Lost answers that go to a class with a definition: Flip 80 / 75%, IT 68 / 49%, Sym 75 / 37% (chance about 55; IT and Sym lose few clips).
 
 ## Scoring fix, 29 Dec
 
