@@ -284,6 +284,34 @@ Names wrong (Qwen, same swapped names): IT + Flip 8 / 20, 26 / 89, 26 / 95, 12 /
 
 **Note, 29 Dec.** Models are now paired by seed. On Qwen, seed k of IT, Sym and Flip saw the same swapped names. On AF3 all nine runs saw different ones, so every AF3 number that combines different trained models under wrong names mixes prompts and is only indicative. Results for one checkpoint are not affected.
 
+## 20. Per task with correct names, and clips split by IT and Flip agreement (user's idea) [split_by_agreement.py]
+
+Accuracy, correct names, full definitions, 3 seeds. A = one Sym model, 3 prompts, vote. B = IT and Flip agree, else A.
+
+| | Emotion | Skit | French | Korean | Mean |
+|---|---|---|---|---|---|
+| Qwen IT | 74.5 | 85.5 | 86.2 | 55.7 | 75.5 |
+| Qwen A minus IT | +0.8 [-7, 7] | -4.2 [-6, -3] | +2.5 [-2, 7] | +1.7 [-4, 8] | +0.2 |
+| Qwen B minus IT | -0.3 [-6, 5] | -2.2 [-4, -1] | +3.8 [1, 8] | +2.2 [-3, 8] | +0.9 |
+| AF3 IT | 68.7 | 90.8 | 95.9 | 67.5 | 80.7 |
+| AF3 A minus IT | -4.3 [-11, 3] | +1.2 [0, 2] | +1.3 [-2, 5] | +3.9 [-1, 9] | +0.5 |
+| AF3 B minus IT | -3.5 [-9, 3] | +1.3 [1, 2] | +1.3 [-1, 4] | +4.2 [1, 9] | +0.8 |
+
+A is higher than IT on 3 of 4 tasks in both models, but not the same three (loses Skit on Qwen, emotion on AF3), most gains are within the range of chance, and the losses are as large.
+
+Split: share of clips | accuracy IT / Sym / Flip.
+
+| | Emotion | Skit | French | Korean |
+|---|---|---|---|---|
+| Qwen, IT = Flip | 68% / 86, 81, 86 | 80% / 93, 90, 93 | 89% / 95, 93, 95 | 61% / 77, 70, 77 |
+| Qwen, differ | 32% / **51**, 17, 8 | 20% / **55**, 44, 14 | 11% / 12, **44**, 35 | 39% / 23, 20, 20 |
+| AF3, IT = Flip | 74% / 79, 75, 79 | 93% / 97, 97, 97 | 96% / 99, 96, 99 | 79% / 83, 79, 83 |
+| AF3, differ | 26% / **39**, 24, 14 | 7% / 17, **33**, 29 | 4% / 29, 43, 36 | 21% / 8, 24, **38** |
+
+With correct names, the clips where they differ show which strategy a task needs: IT on emotion (both models, all 6 seeds) and on Skit for Qwen; Sym or Flip on French, and on Skit and Korean for AF3. French has only about 11 and 4 such clips.
+Caution on emotion: on Qwen, Sym x3 does as well as IT on these clips (50 vs 51), so the loss is from Sym reading the real names, not from definitions being useless. On AF3 it does not (25 vs 39).
+Even a perfect choice between IT and Flip on these clips is right only 43 to 69% of the time.
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
