@@ -249,6 +249,27 @@ Adding the names-only prompt does not help on average here, because these tasks 
 
 **Missing definition (Qwen, ONE seed, 19 Nov; the correct class keeps its name but loses its definition).** Emotion, Skit, French, Korean: IT 74, 71, 76, 41; Sym 63, 74, 74, 32; Flip 50, 35, 37, 13. So Flip fails when definitions are missing, IT when names are wrong. Needs 3 seeds, both models, and extra definitions removed so the bare line does not point to the answer (`--strip_extra_definitions`). Voting with name-hiding prompts should also fail here; not tested.
 
+## 19. IT and Flip agreement: a reliability signal and a combining rule (user's idea) [agree_then_vote.py]
+
+IT leans on names, Flip on definitions. If they give the same answer, take it. Average of four tasks, normal prompt for both:
+
+| | Qwen | AF3 |
+|---|---|---|
+| Names right: clips where they agree / shared answer correct | 74 / 88 | 85 / 89 |
+| Names wrong: clips where they agree | 17 | 19 |
+
+Agreement drops in every task (names right 59 to 95%, names wrong 4 to 34%), so low agreement over a set of unlabelled clips is a warning that names and definitions do not match. No correct answers needed.
+
+What to do with the remaining clips (names right / names wrong, average of four tasks):
+
+| Rule | Qwen | AF3 |
+|---|---|---|
+| Vote among Sym, Flip, IT (same as a plain 3-model vote) | 73.1 / 60.0 | 81.2 / 58.3 |
+| Sym asked 3 ways | 77.0 / 72.0 | 81.8 / 77.1 |
+| IT alone, for reference | 75.5 / 17.4 | 80.7 / 18.5 |
+
+The second rule minus IT, right names: Qwen +1.5 [-0.4, 3.6], AF3 +1.0 [-1.3, 3.2]: best so far, not significant. Needs 3 models and 5 passes. IT names only + Flip symbols gives nearly the same (76.5 / 72.0 and 82.2 / 76.8).
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
