@@ -156,6 +156,10 @@ Without sad, Sym beats IT on RAVDESS (Qwen 74 vs 69, AF3 67 vs 63). Mixed (1 see
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
 
+## Folders
+
+`run_scripts/`: launch and HF upload scripts for the 29 Dec inference runs. `fresh_eyes/`: independent re-analysis (list position). `exploration/`: early one-off checks, written before the scoring fix and not maintained. Metrics and logs are in the private HF backup.
+
 ## Closest prior work
 
 arXiv 2611.09457 (text): fine-tuning on original names strengthens the original mapping over reassigned definitions. It separates invalid outputs.
