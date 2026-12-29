@@ -69,7 +69,9 @@ Validation clips are disjoint from the test clips, so this also repeats section 
 
 No names-only run exists for Flip, Sym seed 3, IT seed 3 or the pre-trained model.
 
-## 6. Flip training stops using names even when they are the only clue (Qwen, ONE seed) [qwen_missing_definition.py]
+## 6. If only the right class lacks a definition, Flip avoids it (Qwen, ONE seed) [qwen_missing_definition.py]
+
+This does NOT mean Flip cannot use names: with all definitions removed it scores like IT on banking (section 14).
 
 Banking, real names, the right class's definition removed: IT 0.75 to 0.63, Sym 0.67 to 0.56, Flip 0.73 to 0.28, Mixed 0.70 to 0.39.
 Same runs, conflict, definition / name: IT 0.22 / 0.49, Sym 0.57 / 0.09, Flip 0.72 / 0.01, Mixed 0.71 / 0.03.
@@ -122,6 +124,33 @@ Sym seeds spread by about 10 points, so part of the match is luck. It fails on e
 Banking, wrong-name test, class held fixed. Name share from first to last line: IT +0.39 (Qwen), +0.37 (AF3); Sym +0.37, +0.44; Flip 0.
 Line-permutation p at most 0.001 for IT and Sym; no single line drives it. The IT and Sym gap stays in every third of the list (top third 0.53 vs 0.09 and 0.57 vs 0.08).
 Caveat: definitions always sit on the same line, so position is tied to the definition. A shuffled-order run is needed to prove it.
+
+## 14. Same clues usable, different clue trusted (Qwen, 3 seeds) [names_only_test.py]
+
+Banking accuracy. Names only = real names, no definitions. Definitions only = label1..N with definitions.
+
+| Training | Names + definitions | Names only | Definitions only | Conflict: definition / name |
+|---|---|---|---|---|
+| Pre-trained | 53 | 48 | 47 | 9 / 39 |
+| IT | 76 | 68 [64, 72] | 66 | 21 / 49 |
+| Sym | 73 | 66 [62, 71] | 67 | 63 / 12 |
+| Flip | 74 | 65 [61, 69] | 66 | 73 / 2 |
+
+Names only, Sym minus IT -2 [-6, 3], Flip minus IT -3 [-7, 0]. Emotion differs: names only IT 72, Sym 60, Flip 52. AF3 runs pending.
+
+## 15. Why Sym trails IT with real names (Qwen) [why_sym_loses.py, two_classes.py]
+
+Sym always answers with a listed name, so this is not a format problem. Two classes explain most of the gap.
+
+| Class | Test | IT | Sym |
+|---|---|---|---|
+| branch_address (Skit) | names only | 90 | 90 |
+| | names + definitions | 39 | 0 (says ifsc_code) |
+| sad (RAVDESS) | symbols / label1..N | 99 / 99 | 85 / 94 |
+| | names + definitions | 100 | 0 (says fearful) |
+
+branch_address: its definition resembles that of ifsc_code, and Sym follows it over a good name. sad: the definition works, but the real name turns Sym away.
+Without sad, Sym beats IT on RAVDESS (Qwen 74 vs 69, AF3 67 vs 63). Mixed (1 seed) fails on the same classes (8 and 8). On AF3, sad is also the Sym weak spot (38 vs 96); branch_address is not.
 
 ## Scoring fix, 29 Dec
 
