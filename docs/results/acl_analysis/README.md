@@ -352,6 +352,26 @@ On AF3 much of the instability is unreadable symbol answers (47% on Skit, 74% Fr
 Several variants were compared on the same test clips (all printed by the script). Deciding test: missing definitions (md_* runs). Risk: Sym may pick the same wrong defined class twice.
 Prior work found in a quick search: Perceived Confidence Scoring (2502.07186) uses agreement over rewritten INPUTS as confidence; none found using agreement over label renamings to choose between a name-trained and a symbol-trained model. The symbol tuning paper (2305.08298) is reported to say small models can start treating relevant labels as arbitrary: check and cite, it is close to our "Sym flaw".
 
+## 23. IT combines the two clues, Sym and Flip do not (correct names only) [does_it_combine.py, seed_std.py]
+
+Gain = normal prompt (names + definitions) minus the best single clue (names only, symbols or label1..N, best chosen per task). Mean ± std over 3 seeds.
+
+| | Emotion | Skit | French | Korean | Mean |
+|---|---|---|---|---|---|
+| Qwen IT | +2.5 | +3.9 | +5.0 | +11.8 | **+5.8 ± 1.4** |
+| Qwen Sym | -15.9 | +0.6 | +0.6 | -5.3 | **-5.0 ± 1.2** |
+| Qwen Flip | -8.1 | -2.6 | -1.6 | +3.6 | -2.1 ± 4.7 |
+| AF3 IT | +0.5 | +1.6 | +3.5 | +7.0 | **+3.1 ± 0.7** |
+| AF3 Sym | -0.8 | +0.6 | -1.3 | -3.9 | **-1.3 ± 3.6** |
+| AF3 Flip | -1.5 | +0.5 | 0.0 | +1.7 | +0.2 ± 0.2 |
+
+IT minus Sym, 95% over clips and seeds: Qwen +10.8 [6.6, 15.1], AF3 +4.5 [0.5, 8.8]; without emotion +8.3 and +5.6. IT gains on 8 of 8.
+One clue only, mean of 4 tasks: names only IT 69.3 ± 0.6, Sym 64.4 ± 4.1 (Qwen), 74.2 ± 0.9, 74.9 ± 2.5 (AF3); label1..N IT 66.3 ± 2.4, Sym 69.5 ± 4.1 (Qwen), 73.7 ± 1.7, 79.6 ± 2.5 (AF3). So ability with one clue differs by up to about 6 points, trust (follows definition, wrong names) by 42 ± 6 and 38 ± 9.
+Caveat: IT was trained on exactly this prompt (real names + definitions), Sym never saw real names, so part of this may be prompt familiarity.
+Link to the method: Sym does not combine inside one prompt, so combine outside it: Sym 3 prompts 75.7 ± 0.6 and 81.2 ± 2.1 against Sym alone 69.9 ± 0.4 and 78.7 ± 3.3.
+
+Methods minus IT, paired by seed: switch Qwen 1.2, 0.9, 2.4 (+1.5 ± 0.8), AF3 1.3, -0.9, 0.2 (+0.2 ± 1.1); IT = Flip else Sym 3 prompts +0.9 ± 0.6, +0.8 ± 0.8; Sym 3 prompts +0.2 ± 0.6, +0.5 ± 1.8.
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
