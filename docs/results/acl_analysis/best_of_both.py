@@ -16,7 +16,7 @@ for bb in("qwen","af3"):
 def vote(ms,t):
     A=np.stack([Y[(*m,t)] for m in ms]); K=len(LAB[t]); C=np.stack([(A==c).sum(0) for c in range(K)]).astype(float)
     for j,m in enumerate(A): C[m[m>=0],np.where(m>=0)[0]]+=1e-3*(len(A)-j)      # tie: earlier member wins
-    return C.argmax(0)
+    return np.where((A>=0).any(0),C.argmax(0),-1)      # nobody gave a valid label: wrong, not class 0
 N={"right":"real","wrong":"flip"}
 def res(f,ts):   # f(bb,w)-> list of member lists (one per repetition)
     return {bb:[np.mean([[100*np.mean(vote(ms,t)==G[t]) for t in ts] for ms in f(bb,N[w])]) for w in("right","wrong")] for bb in("qwen","af3")}

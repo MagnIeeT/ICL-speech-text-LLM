@@ -144,7 +144,7 @@ AF3, banking:
 |---|---|---|---|---|
 | Pre-trained | 72 | 65 | 68 | 12 / 61 |
 | IT | 85 | 76 [72, 80] | 78 | 24 / 58 |
-| Sym | 86 | 79 [75, 83] | 86 | 68 / 14 |
+| Sym | 84 | 79 [75, 83] | 86 | 68 / 14 |
 | Flip | 87 | 75 [72, 79] | 86 | 84 / 2 |
 
 Names only on AF3: Sym minus IT +3 [-2, 7], Flip minus IT -1 [-5, 3]. With definitions only, IT is still about 8 behind.
@@ -183,7 +183,7 @@ Accuracy with right names / with wrong names (the definition counts as correct).
 | System | Models | Passes | Banking Qwen | Banking AF3 | Emotion Qwen | Emotion AF3 |
 |---|---|---|---|---|---|---|
 | IT, names shown | 1 | 1 | 76 / 21 | 85 / 24 | 74 / 6 | 69 / 3 |
-| Sym, names shown | 1 | 1 | 73 / 63 | 86 / 68 | 61 / 50 | 62 / 23 |
+| Sym, names shown | 1 | 1 | 73 / 63 | 84 / 68 | 61 / 50 | 62 / 23 |
 | Flip, names shown | 1 | 1 | 74 / 73 | 87 / 84 | 61 / 69 | 62 / 66 |
 | IT names + Sym symbols + Flip symbols | 3 | 3 | 76 / 71 | 86 / 72 | 75 / 55 | 66 / 59 |
 | Sym, 3 prompts | 1 | 3 | 76 / 73 | 87 / 84 | 75 / 74 | 64 / 56 |
@@ -204,6 +204,27 @@ So on banking voting adds nothing over Flip. On emotion the two backbones disagr
 
 **Was the recipe lucky on the test clips?** Picking the best recipe on a random half and scoring it on the other half (1000 splits) loses about 1 point on banking (Qwen 76/75 to 75/74, AF3 87/87 to 87/86) and 1 to 4 on emotion. The recipe picked is usually a Flip or Sym-symbols one, not Sym 3 prompts. A rerun on validation clips is therefore low priority; it would test new audio, not new tasks.
 
+## 17. All four unseen tasks, no averaging [four_tasks.py]
+
+Conflict test, all clips, follows name / follows definition (mean of 3 seeds, 1 run for pre-trained). The rest is other wrong answers.
+
+| Task (clips) | Model | Pre-trained | IT | Sym | Flip |
+|---|---|---|---|---|---|
+| RAVDESS song, emotion (132) | Qwen | 70 / 7 | 74 / 6 | 29 / 50 | 7 / 69 |
+| | AF3 | 55 / 21 | 71 / 3 | **42 / 23** | 4 / 66 |
+| Skit-S2I (1393) | Qwen | 56 / 15 | 57 / 25 | 12 / 72 | 2 / 79 |
+| | AF3 | 71 / 11 | 68 / 20 | 19 / 72 | 2 / 90 |
+| MInDS French (106) | Qwen | 43 / 9 | 55 / 26 | 15 / 74 | 2 / 88 |
+| | AF3 | 68 / 14 | 59 / 35 | 12 / 78 | 0 / 94 |
+| MInDS Korean (119) | Qwen | 19 / 3 | 34 / 12 | 8 / 43 | 3 / 53 |
+| | AF3 | 45 / 10 | 49 / 17 | 12 / 53 | 3 / 69 |
+
+IT follows the name more in 8 of 8, Flip the definition in 8 of 8, Sym the definition in 7 of 8 (not AF3 on emotion; 1 of its 3 seeds does, 24 / 40).
+Sym on Qwen emotion is not stable over seeds: 15 / 74, 46 / 40, 25 / 35.
+
+Accuracy with correct names (IT, Sym, Flip): emotion Qwen 74, 61, 61, AF3 69, 62, 62; Skit 86, 81, 78 and 91, 92, 92; French 86, 87, 89 and 96, 94, 96; Korean 56, 50, 54 and 68, 68, 74.
+The three banking tasks are one domain, and French and Korean share the same 14 classes and definitions, so there are two domains, not four.
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
@@ -216,3 +237,5 @@ So on banking voting adds nothing over Flip. On emotion the two backbones disagr
 
 arXiv 2611.09457 (text): fine-tuning on original names strengthens the original mapping over reassigned definitions. It separates invalid outputs.
 It does not compare IT, symbol and flipped training, and does not cover audio. arXiv 2611.28929 (DG-ICL) reports the renaming and counterfactual scores.
+
+**Voting fix, 29 Dec (later).** `vote()` in best_of_both.py counted a clip with no valid answer as class 0. Now it counts as wrong. Only AF3 Sym with names shown changed on banking (86 to 84); one emotion cell moved by 1.
