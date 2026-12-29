@@ -225,6 +225,30 @@ Sym on Qwen emotion is not stable over seeds: 15 / 74, 46 / 40, 25 / 35.
 Accuracy with correct names (IT, Sym, Flip): emotion Qwen 74, 61, 61, AF3 69, 62, 62; Skit 86, 81, 78 and 91, 92, 92; French 86, 87, 89 and 96, 94, 96; Korean 56, 50, 54 and 68, 68, 74.
 The three banking tasks are one domain, and French and Korean share the same 14 classes and definitions, so there are two domains, not four.
 
+## 18. Each strategy has its own failure, and splitting the clues at inference [two_clue_headroom.py, clue_views.py, clue_views_ci.py, missing_definition_per_task.py]
+
+Average of the FOUR unseen tasks, names right / names wrong, 3 seeds.
+
+| System | Passes | Qwen | AF3 |
+|---|---|---|---|
+| IT, normal prompt | 1 | 75.5 / 17.4 | 80.7 / 18.5 |
+| Sym, normal prompt | 1 | 69.9 / 59.6 | 78.7 / 56.4 |
+| Flip, normal prompt | 1 | 70.3 / 72.4 | 81.0 / 79.6 |
+| Sym, vote (both, symbols, label1..N) | 3 | 75.7 / 72.8 | 81.2 / 76.9 |
+| Sym, Dawid-Skene, same 3 | 3 | 75.9 / 75.2 | 81.7 / 78.9 |
+| Sym, Dawid-Skene, plus names only | 4 | 75.2 / 75.4 | 80.9 / 78.1 |
+| IT, Dawid-Skene, same 3 | 3 | 73.6 / 71.2 | 80.0 / 74.5 |
+
+Dawid-Skene uses no correct answers, only agreement between the prompts over the unlabelled clips. Prior fixed in advance (diag 2, off 0.1), not tuned.
+Sym DS 3 minus IT, right names: Qwen +0.4 [-2.7, 3.4], AF3 +1.0 [-1.8, 3.7]. So it MATCHES IT, it does not beat it. Minus Flip, right names: Qwen +5.6 [2.2, 9.2], AF3 +0.7 [-1.9, 3.2].
+Dawid-Skene over plain vote: right names no difference, wrong names +2.4 [1.1, 3.9] and +2.0 [-1.2, 5.1].
+Robustness to wrong names is partly by design (prompts that hide names); IT also gains it.
+
+Headroom: one clue alone is right while the normal prompt is wrong. Qwen Sym on emotion: definition alone 21.7% of clips (either clue 86, normal prompt 61). Qwen Sym on Skit: name alone 8.0%. AF3 on Skit and French: about 1 to 3% in total or a little more, close to the ceiling.
+Adding the names-only prompt does not help on average here, because these tasks have good definitions.
+
+**Missing definition (Qwen, ONE seed, 19 Nov; the correct class keeps its name but loses its definition).** Emotion, Skit, French, Korean: IT 74, 71, 76, 41; Sym 63, 74, 74, 32; Flip 50, 35, 37, 13. So Flip fails when definitions are missing, IT when names are wrong. Needs 3 seeds, both models, and extra definitions removed so the bare line does not point to the answer (`--strip_extra_definitions`). Voting with name-hiding prompts should also fail here; not tested.
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
