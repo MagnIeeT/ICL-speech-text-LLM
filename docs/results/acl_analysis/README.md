@@ -152,6 +152,24 @@ Sym always answers with a listed name, so this is not a format problem. Two clas
 branch_address: its definition resembles that of ifsc_code, and Sym follows it over a good name. sad: the definition works, but the real name turns Sym away.
 Without sad, Sym beats IT on RAVDESS (Qwen 74 vs 69, AF3 67 vs 63). Mixed (1 seed) fails on the same classes (8 and 8). On AF3, sad is also the Sym weak spot (38 vs 96); branch_address is not.
 
+## 16. Combining strategies: one Sym model asked three ways is enough [best_of_both.py, best_of_both_ci.py]
+
+Accuracy with right names / with wrong names (the definition counts as correct). Majority vote, ties go to the first member.
+"3 prompts" = the same checkpoint asked with names shown, with symbols and with label1..N.
+
+| System | Models | Passes | Banking Qwen | Banking AF3 | Emotion Qwen | Emotion AF3 |
+|---|---|---|---|---|---|---|
+| IT, names shown | 1 | 1 | 76 / 21 | 85 / 24 | 74 / 6 | 69 / 3 |
+| Sym, names shown | 1 | 1 | 73 / 63 | 86 / 68 | 61 / 50 | 62 / 23 |
+| Flip, names shown | 1 | 1 | 74 / 73 | 87 / 84 | 61 / 69 | 62 / 66 |
+| IT names + Sym symbols + Flip symbols | 3 | 3 | 76 / 71 | 86 / 72 | 75 / 55 | 66 / 59 |
+| Sym, 3 prompts | 1 | 3 | 76 / 73 | 87 / 84 | 75 / 74 | 64 / 56 |
+| Flip, 3 prompts | 1 | 3 | 74 / 74 | 87 / 87 | 70 / 70 | 64 / 66 |
+
+Sym with 3 prompts minus IT, right names: banking Qwen +0 [-3, 3], AF3 +2 [0, 4]; emotion Qwen +1 [-6, 8], AF3 -4 [-12, 2]. Wrong names: +51 to +67.
+Control (Qwen Sym, three meaningless tags, no real names): banking 74, emotion 76. So most of the gain comes from voting over tags, not from adding the real names.
+Caveats: three passes instead of one; the recipe was picked on these test clips, so it needs a check on other data. Two of the three prompts hide the names, so robustness to wrong names is partly by design.
+
 ## Scoring fix, 29 Dec
 
 `parse()` missed answers such as `cardIssues` for `card_issues`. Fixed; all numbers above use the fix. It mainly raises Qwen Sym on MInDS French with real names (77 to 87).
