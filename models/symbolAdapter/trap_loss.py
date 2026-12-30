@@ -71,7 +71,7 @@ def _norm(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Deciding-word index (built offline by scripts/build_deciding_words.py)
+# Deciding-word index (built offline by utils/build_deciding_words.py)
 # ---------------------------------------------------------------------------
 
 def load_deciding_index(path: str) -> Dict[str, Dict[str, Dict[str, Any]]]:

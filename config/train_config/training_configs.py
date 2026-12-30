@@ -83,7 +83,7 @@ class SymbolConfig:
     consistency_shuffle_legend: bool = False
     # Control run: the two-view path at weight 0 (divergence logged, not trained).
     consistency_control: bool = False
-    # --- DG-Trap (see models/symbolAdapter/trap_loss.py, docs/chapter2_plan.md 13a) ---
+    # --- DG-Trap (see models/symbolAdapter/trap_loss.py) ---
     # Real label words only; each instance is shown as orig | goldswap | pairswap.
     trap_enabled: bool = False
     trap_p_orig: float = 1 / 3

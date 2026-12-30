@@ -460,7 +460,7 @@ class SymbolTrainingOrchestrator:
             run["unmatched_lines"] += drop_stats["unmatched"]
             self._trap_warn_once(f"unmatched_{ds_name_str}",
                                  "%d legend line(s) of %s not found in the deciding-word index "
-                                 "(left unedited). Rebuild with scripts/build_deciding_words.py if "
+                                 "(left unedited). Rebuild with utils/build_deciding_words.py if "
                                  "the definitions changed.", drop_stats["unmatched"], ds_name_str)
         base = dict(raw_batch)
         base["prompt"] = dropped_prompts

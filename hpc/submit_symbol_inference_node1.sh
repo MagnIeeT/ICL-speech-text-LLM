@@ -136,11 +136,11 @@ INPUT_MODE="${INPUT_MODE:-text_only}"                                           
 SPLIT="${SPLIT:-validation}"                                                            # test | validation
 
 # Symbol map probe — swap to any of:
-#   analysis/symbol_maps/ep3_fixed.json   (voxceleb F1=0.028, meld F1=0.142)
-#   analysis/symbol_maps/ep3_fresh.json   (voxceleb F1=0.024, meld F1=0.334)
-#   analysis/symbol_maps/ep4_fixed.json   (voxceleb F1=0.053, meld F1=0.275)
-#   analysis/symbol_maps/ep4_fresh.json   (voxceleb F1=0.425, meld F1=0.251) ← best
-# ${PROJECT_ROOT}/analysis/symbol_maps/ep4_fresh.json
+#   analysis/old/symbol_vocab/symbol_maps/ep3_fixed.json   (voxceleb F1=0.028, meld F1=0.142)
+#   analysis/old/symbol_vocab/symbol_maps/ep3_fresh.json   (voxceleb F1=0.024, meld F1=0.334)
+#   analysis/old/symbol_vocab/symbol_maps/ep4_fixed.json   (voxceleb F1=0.053, meld F1=0.275)
+#   analysis/old/symbol_vocab/symbol_maps/ep4_fresh.json   (voxceleb F1=0.425, meld F1=0.251) ← best
+# ${PROJECT_ROOT}/analysis/old/symbol_vocab/symbol_maps/ep4_fresh.json
 SYMBOL_MAP_FILE="${SYMBOL_MAP_FILE:-}"
 OUTPUT_DIR="${OUTPUT_DIR:-${HOME}/training/symbol_training}"
 METRICS_DIR="${METRICS_BASE:-${HOME}/training/symbol_training/metrics}/$(date +"%Y-%m-%d")"  # metrics output (dated subfolder)

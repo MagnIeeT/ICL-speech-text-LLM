@@ -1,12 +1,10 @@
 # DG-ICL: Definition-Guided In-Context Learning for Zero-Shot Spoken Language Understanding
 
-> **`chapter-2` branch.** This is the research branch for Chapter 2
-> (definition-governed evidence selection). It differs from `main` in three ways:
-> the full dataset set is configured (VoxCeleb, VoxPopuli, MELD, ESD, RAVDESS,
-> SPRSound in addition to the paper's nine), the SymDPO preference trainer is
-> wired up behind `--use_dpo`, and `hpc/` plus `analysis/` are tracked. The plan
-> is in [`docs/chapter2_plan.md`](docs/chapter2_plan.md). D-SPO was removed here
-> as well; it survives at the `v1.0-paper-submission` tag.
+> **`chapter-2` branch.** Research branch. It differs from `main` in three ways:
+> more datasets are configured (VoxCeleb, VoxPopuli, MELD, ESD, RAVDESS, SPRSound),
+> the SymDPO preference trainer is available behind `--use_dpo`, and the cluster
+> scripts (`hpc/`) and result scripts ([`analysis/`](analysis/README.md)) are
+> tracked. D-SPO was removed here; it is at the `v1.0-paper-submission` tag.
 
 Reference implementation for *Definition-Guided In-Context Learning for Zero-Shot
 Spoken Language Understanding* (Neeraj Agrawal, Sriram Ganapathy; Department of

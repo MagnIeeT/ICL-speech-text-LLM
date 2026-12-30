@@ -2,9 +2,9 @@
 *.pt
 *.ckpt
 results/
-!docs/results/
 logs/
 __pycache__/
+.DS_Store
 
 # Private Configuration
 .env

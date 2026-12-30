@@ -167,10 +167,10 @@ PY_BIN="${HOME}/miniconda3/envs/${CONDA_ENV:-qwen}/bin/python"
 [[ -x "${PY_BIN}" ]] || PY_BIN="$(command -v python3 || true)"
 if [[ -z "${PY_BIN}" ]]; then
     printf 'ERROR: no python found for the analysis step.\n'
-    printf 'Dumps are intact; run experiments/e0a_disagreement.py by hand.\n'
+    printf 'Dumps are intact; run analysis/old/e0/e0a_disagreement.py by hand.\n'
     exit 1
 fi
-"${PY_BIN}" experiments/e0a_disagreement.py \
+"${PY_BIN}" analysis/old/e0/e0a_disagreement.py \
     --speech_preds "${PRED_SPEECH}" \
     --text_preds "${PRED_TEXT}" \
     --mode original \

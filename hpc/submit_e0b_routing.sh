@@ -164,11 +164,11 @@ printf '============================================================\n'
 PY_BIN="${HOME}/miniconda3/envs/${CONDA_ENV:-qwen}/bin/python"
 [[ -x "${PY_BIN}" ]] || PY_BIN="$(command -v python3 || true)"
 if [[ -z "${PY_BIN}" ]]; then
-    printf 'ERROR: no python found. Dumps are intact; run experiments/e0b_routing.py by hand.\n'
+    printf 'ERROR: no python found. Dumps are intact; run analysis/old/e0/e0b_routing.py by hand.\n'
     exit 1
 fi
 
-"${PY_BIN}" experiments/e0b_routing.py \
+"${PY_BIN}" analysis/old/e0/e0b_routing.py \
     --speech_orig "${P_SP}" \
     --text_orig "${P_TX}" \
     --speech_tone "${P_TONE}" \
