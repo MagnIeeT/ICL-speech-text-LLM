@@ -230,6 +230,14 @@ if [[ "${NSYS_PROFILE}" == "true" ]]; then
     printf 'nsys profiling enabled → %s.nsys-rep\n' "${NSYS_OUT}"
 fi
 
+# With HF_BACKUP_REPO set (e.g. in .env), each epoch is uploaded to that private repo during training.
+if [[ -n "${HF_BACKUP_REPO:-}" ]]; then
+    export HF_BACKUP_REPO
+    python hpc/hf_backup.py "${CHECKPOINT_DIR}/${RUN_NAME}" --watch >> "${LOG_FILE}" 2>&1 &
+    WATCH_PID=$!
+    trap 'kill "${WATCH_PID}" 2>/dev/null || true' EXIT
+fi
+
 ${_PYTHON_CMD} train.py \
     --model_type "${MODEL_TYPE}" \
     --dataset_type "${DATASET_TYPE}" \
@@ -286,7 +294,15 @@ ${_PYTHON_CMD} train.py \
 
 # --- Prune non-best checkpoints (keeps best epoch per validation mode on train tasks) ---
 # Safe no-op if training didn't complete or the dir is empty; never fails the run.
-if [[ "${KEEP_ALL_CHECKPOINTS}" == "true" ]]; then
+# Upload what is missing and check that every epoch has a copy before anything is deleted.
+BACKUP_OK=true
+if [[ -n "${HF_BACKUP_REPO:-}" ]]; then
+    kill "${WATCH_PID}" 2>/dev/null || true
+    python hpc/hf_backup.py "${CHECKPOINT_DIR}/${RUN_NAME}" --log "${LOG_FILE}" >> "${LOG_FILE}" 2>&1 || BACKUP_OK=false
+fi
+if [[ "${BACKUP_OK}" == "false" ]]; then
+    printf '%s\n' "HF backup incomplete: pruner skipped, local checkpoints kept for ${RUN_NAME}" >> "${LOG_FILE}" 2>&1
+elif [[ "${KEEP_ALL_CHECKPOINTS}" == "true" ]]; then
     printf '%s\n' "KEEP_ALL_CHECKPOINTS=true: pruner skipped, every epoch kept for ${RUN_NAME}" >> "${LOG_FILE}" 2>&1
 else
     printf '%s\n' "Pruning non-best checkpoints for ${RUN_NAME}" >> "${LOG_FILE}" 2>&1
