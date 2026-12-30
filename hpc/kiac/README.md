@@ -2,21 +2,27 @@
 
 Nothing here submits by itself. The real `.env` is written to the project root by `setup.sh` and is git-ignored. Commands use the KIAC login as `$KIAC` (user@host).
 
-## 1. Code from git, data from the Mac
-On KIAC, in the home folder:
-
+## 1. Setup (everything comes from git and Hugging Face)
     git clone -b chapter-2 https://github.com/MagnIeeT/ICL-speech-text-LLM.git
+    cd ICL-speech-text-LLM/hpc/kiac
+    pip install --user huggingface_hub && hf auth login
+    export BACKUP_REPO=<private checkpoint repo> DATA_REPO=<private data repo>
+    # if home is small: export HF_HOME=<scratch>/hf DATA_DIR=<scratch>/data
+    bash setup.sh                  # test sets only; for training use: DATA_SET=train bash setup.sh
+    bash get_data.sh check         # what is present and what is missing
 
-On the Mac, for what is not in git (test sets, symbol maps, conda files; about 250 MB):
+`setup.sh` writes `.env`, creates both conda environments and downloads the test sets, symbol maps, three checkpoints and both base models.
 
-    export KIAC=<user>@<host>
-    bash hpc/kiac/push_to_kiac.sh
+**Datasets that are not in the backup** (not used in the paper; download them only when an experiment needs them):
 
-## 2. On KIAC
-    cd ~/ICL-speech-text-LLM/hpc/kiac
-    export BACKUP_REPO=<private backup repo>
-    hf auth login          # needs `pip install --user huggingface_hub`; the checkpoint repo is private
-    bash setup.sh          # environments, .env, 3 checkpoints (about 220 MB), both base models
+| Dataset | How to rebuild |
+|---|---|
+| VoxCeleb, VoxPopuli | `utils/generate_fewshots.py` (loads SLUE from Hugging Face) |
+| MELD | download the original data; the script that converted it is not in the repo and has to be written again; then `utils/generate_fewshots.py` |
+| Speech Commands | download the original data; the conversion script is not in the repo either |
+| SPRSound, HeySQuAD | download the original data, then `utils/process_sprsound.py`, `utils/process_heysquad.py` |
+
+## 2. Partition
 Then set the partition and GPU lines at the top of `job.sbatch` (`sinfo` lists the partitions).
 
 ## 3. Test, then submit (ask before submitting)
