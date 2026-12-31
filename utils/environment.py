@@ -74,7 +74,10 @@ def get_env_path(key, default=None):
     """Get a path from environment variable."""
     path = os.getenv(key, default)
     if path is None:
-        logging.warning(f"Environment variable {key} is not set.")
+        # Every dataset config is imported on each run, so unset dataset paths are normal here.
+        # DatasetConfig.get_path raises if a dataset without a path is actually used.
+        level = logging.DEBUG if key.endswith(("_PATH", "_LOOKUP")) else logging.WARNING
+        logging.log(level, f"Environment variable {key} is not set.")
     return path
 
 setup_environment()

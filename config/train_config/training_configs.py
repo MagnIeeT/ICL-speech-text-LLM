@@ -176,7 +176,7 @@ DifferentiableSymbolConfig = _LegacyDSPOConfig
 @dataclass
 class TrainingConfig:
     model_type: ModelType = ModelType.SALMONN
-    salmonn_tokenizer_name: str = field(default_factory=lambda: get_env_path("SALMONN_TOKENIZER_NAME"))
+    salmonn_tokenizer_name: str = field(default_factory=lambda: get_env_path("SALMONN_TOKENIZER_NAME", "lmsys/vicuna-13b-v1.1"))
     qwen_model_name: str = field(default_factory=lambda: get_env_path("QWEN_MODEL_NAME"))
     flamingo_model_name: str = field(default_factory=lambda: get_env_path("FLAMINGO_MODEL_NAME"))
 

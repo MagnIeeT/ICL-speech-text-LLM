@@ -56,7 +56,10 @@ class DatasetConfig:
     prompt_variants: Optional[Dict[str, str]] = None
 
     def get_path(self, split: DatasetSplit) -> str:
-        return self.paths[split]
+        path = self.paths.get(split)
+        if not path:
+            raise ValueError(f"No {split} path for dataset {self.name}: set its *_PATH variable in .env")
+        return path
 
     def get_audio_lookup_path(self, split: DatasetSplit) -> Optional[str]:
         if not self.audio_lookup_paths:
