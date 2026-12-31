@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Usage: submit.sh smoke | batch1        DRY=1 prints the jobs without submitting them
+# KIAC allows 4 jobs per user in the queue, 2 running. When the queue is full this stops with exit code 75;
+# run the same command again later: full runs that are finished or in the queue are skipped.
 set -euo pipefail
 cd "$(dirname "$0")"
 C="$HOME/training/symbol_training/checkpoints"
@@ -17,7 +19,15 @@ job() {  # name model checkpoint(or base) VAR=value...
   if [[ $ck == base ]]; then v+=(UNTRAINED=true); else
     [[ -f $ck || ${DRY:-0} == 1 ]] || { echo "missing checkpoint: $ck" >&2; exit 1; }
     v+=(CHECKPOINT_PATH="$ck"); fi
-  if [[ ${DRY:-0} == 1 ]]; then echo "${v[*]}"; else env "${v[@]}" sbatch --export=ALL --job-name="$name" job.sbatch; fi
+  if [[ ${DRY:-0} == 1 ]]; then echo "${v[*]}"; return; fi
+  if [[ $N == 0 ]]; then
+    if grep -qxF "$name" <<< "$QUEUED"; then echo "in the queue: $name"; return; fi
+    if compgen -G "$HOME/training/symbol_training/metrics/*/$name/${name}_m.json" > /dev/null; then echo "finished: $name"; return; fi
+  fi
+  local out
+  if out="$(env "${v[@]}" sbatch --export=ALL --job-name="$name" job.sbatch 2>&1)"; then echo "$out: $name"
+  elif [[ $out == *AssocMaxSubmitJobLimit* ]]; then echo "queue full, not submitted yet: $name and the jobs after it"; exit 75
+  else echo "$out" >&2; exit 1; fi
 }
 half()   { job "$1" "$2" "$3" VALIDATION_MODES=original STRIP_GOLD_DEFINITION=true STRIP_EXTRA_DEFINITIONS=-1; }
 names()  { job "$1" "$2" "$3" VALIDATION_MODES=original NO_LEGEND=true; }
@@ -27,8 +37,9 @@ wrong()  { job "$1" "$2" "$3" VALIDATION_MODES=flipped VAL_FLIP_SEED=2; }
 # Code comes only from git: get the newest version before submitting, stop if it was edited here.
 if [[ ${DRY:-0} != 1 ]]; then
   [[ -z "$(git status --porcelain -uno)" ]] || { echo "code was changed on the cluster; commit or undo it first" >&2; exit 1; }
-  git pull --ff-only
+  git pull -q --ff-only
   export GIT_COMMIT="$(git rev-parse HEAD)"      # for the job log: not every compute node has git
+  QUEUED="$(squeue --me -h -o %j)"
 fi
 
 case "${1:-}" in
