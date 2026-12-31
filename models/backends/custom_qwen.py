@@ -196,6 +196,7 @@ class CustomQwen(nn.Module):
                 feature_attention_mask=feature_attention_mask,
                 max_new_tokens=max_new_tokens,
                 do_sample=False,
+                temperature=None, top_p=None, top_k=None,   # sampling defaults of the model, unused in greedy decoding
                 output_scores=True,
                 return_dict_in_generate=True,
             )

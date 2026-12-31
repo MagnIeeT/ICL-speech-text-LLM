@@ -371,7 +371,7 @@ printf '%s\n' "Samples:         ${SAMPLES_TAG:-<full>}"
 printf '%s\n' "Metrics Dir:     ${METRICS_DIR}/${RUN_NAME}"
 printf '%s\n' "Run Name:        ${RUN_NAME}"
 printf '%s\n' "Log File:        ${LOG_FILE}"
-printf '%s\n' "Git commit:      $(git rev-parse HEAD)$(git diff --quiet HEAD || printf ' + uncommitted changes')"
+printf '%s\n' "Git commit:      ${GIT_COMMIT:-$(git rev-parse HEAD)$(git diff --quiet HEAD || printf ' + uncommitted changes')}"
 printf '%s\n' "============================================================"
 
 export CUDA_VISIBLE_DEVICES

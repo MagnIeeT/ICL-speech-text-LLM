@@ -28,6 +28,7 @@ wrong()  { job "$1" "$2" "$3" VALIDATION_MODES=flipped VAL_FLIP_SEED=2; }
 if [[ ${DRY:-0} != 1 ]]; then
   [[ -z "$(git status --porcelain -uno)" ]] || { echo "code was changed on the cluster; commit or undo it first" >&2; exit 1; }
   git pull --ff-only
+  export GIT_COMMIT="$(git rev-parse HEAD)"      # for the job log: not every compute node has git
 fi
 
 case "${1:-}" in
