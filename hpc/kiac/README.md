@@ -4,14 +4,16 @@ Nothing here submits by itself. The real `.env` is written to the project root b
 
 ## 1. Setup (everything comes from git and Hugging Face)
     git clone -b chapter-2 https://github.com/MagnIeeT/ICL-speech-text-LLM.git
+    pip install huggingface_hub && hf auth login      # in the conda base environment; token needs access to both repos
     cd ICL-speech-text-LLM/hpc/kiac
-    pip install --user huggingface_hub && hf auth login
-    export BACKUP_REPO=<private checkpoint repo> DATA_REPO=<private data repo>
-    # if home is small: export HF_HOME=<scratch>/hf DATA_DIR=<scratch>/data
-    bash setup.sh                  # test sets only; for training use: DATA_SET=train bash setup.sh
-    bash get_data.sh check         # what is present and what is missing
+    BACKUP_REPO=<private checkpoint repo> DATA_REPO=<private data repo> SCRATCH_DIR=<own scratch folder> sbatch setup.sbatch
 
-`setup.sh` writes `.env`, creates both conda environments and downloads the test sets, symbol maps, three checkpoints and both base models.
+The job (`setup.sbatch` runs `setup.sh`, no GPU) writes `.env`, downloads the test sets, symbol maps, three checkpoints and both base models, creates the conda environments `qwen` and `flamingo`, and checks that the code and both models load. The log `icl-setup_<job>.out` ends with `SETUP FINISHED` or `SETUP FAILED`. If it fails, submit it again: finished steps are skipped. Add `DATA_SET=train` for the training data.
+
+| Where | What |
+|---|---|
+| scratch | base models (51 GB), data, package caches (`cache/` can be deleted after setup) |
+| home | code, conda environments, checkpoints, results, Hugging Face token |
 
 **Datasets that are not in the backup** (not used in the paper; download them only when an experiment needs them):
 
