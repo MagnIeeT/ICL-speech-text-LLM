@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: submit.sh smoke | batch1        DRY=1 prints the jobs without submitting them
+# Usage: submit.sh smoke | check | batch1        DRY=1 prints the jobs without submitting them
 # KIAC allows 4 jobs per user in the queue, 2 running. So the runs are shared out over JOBS Slurm jobs (default 2),
 # and each job does its runs one after another. Full runs that are finished or already in the queue are skipped.
 set -euo pipefail
@@ -39,6 +39,7 @@ submit() {  # share the collected runs out over the jobs
 half()   { job "$1" "$2" "$3" VALIDATION_MODES=original STRIP_GOLD_DEFINITION=true STRIP_EXTRA_DEFINITIONS=-1; }
 names()  { job "$1" "$2" "$3" VALIDATION_MODES=original NO_LEGEND=true; }
 naming() { job "$1" "$2" "$3" VALIDATION_MODES=original,fixed SYMBOL_MAP_FILE="$MAPS"; }
+normal() { job "$1" "$2" "$3" VALIDATION_MODES=original; }
 wrong()  { job "$1" "$2" "$3" VALIDATION_MODES=flipped VAL_FLIP_SEED=2; }
 
 # Code comes only from git: get the newest version before submitting, stop if it was edited here.
@@ -53,6 +54,9 @@ fi
 case "${1:-}" in
   smoke)
     N=8; half smoke_qa_base qwen base; half smoke_af_Flip_s1_e5 flamingo "$AF1" ;;
+  check)  # repeats two runs of the old server, to see if this cluster gives the same answers
+    normal ck_af_Flip_s1_e2 flamingo "${AF1/epoch5_final/epoch2_periodic}"
+    normal ck_qa_IT_s3_e3 qwen "${QA3/epoch5_final/epoch3_periodic}" ;;
   batch1)
     half  md_af_Flip_s1_e5 flamingo "$AF1"; half  md_af_Flip_s3_e5 flamingo "$AF3"
     names no_af_Flip_s1_e5 flamingo "$AF1"; names no_af_Flip_s3_e5 flamingo "$AF3"
@@ -61,7 +65,7 @@ case "${1:-}" in
     wrong cf_af_Flip_s1_e5 flamingo "$AF1"; wrong cf_af_Flip_s3_e5 flamingo "$AF3"
     half  md_qa_IT_s3_e5 qwen "$QA3";       names no_qa_IT_s3_e5 qwen "$QA3"
     naming nt_qa_IT_s3_e5 qwen "$QA3";      wrong cf_qa_IT_s3_e5 qwen "$QA3" ;;
-  *) echo "usage: submit.sh smoke|batch1" >&2; exit 1 ;;
+  *) echo "usage: submit.sh smoke|check|batch1" >&2; exit 1 ;;
 esac
 [[ ${#RUNS[@]} -gt 0 ]] || { echo "nothing left to submit"; exit 0; }
 submit "$1"
