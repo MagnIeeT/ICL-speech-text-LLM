@@ -36,7 +36,7 @@ Nothing here submits by itself. The real `.env` is written to the project root b
 
 - The login node is only for login, files and submitting. No jobs, scripts or workloads there, and no VS Code or other remote IDE.
 - The manual gives 100 GB in home and 300 GB in scratch, and elsewhere 200 GB per user. Keep models and data in scratch.
-- No backup on the cluster: copy results back (section 4) and use `HF_BACKUP_REPO`.
+- No backup on the cluster: results are uploaded by the jobs (section 4).
 - Accounts are blocked after 90 days without use, and deleted after 90 more.
 
 ## 3. Test, then submit (ask before submitting)
@@ -54,6 +54,11 @@ On the old server one prompt took 14 to 27 minutes, so batch 1 is about 6 to 7 G
 
 Wrong names use permutation seed 2, as in the Qwen runs of 29 Dec. The old AF3 runs used a different permutation in each run, so the AF3 numbers for wrong names change with both the epoch and the permutation.
 
-## 4. Copy the results back to the Mac
-    rsync -av $KIAC:training/symbol_training/metrics/ <backup folder>/training/symbol_training/metrics/
-    rsync -av $KIAC:training/symbol_training/logs_inference/ <backup folder>/training/symbol_training/logs_inference/
+## 4. Results and code sync
+- **Cluster to Hugging Face:** every inference job uploads its metrics and logs when it ends, also after an error (`hpc/sync_results.py push`). Anything an earlier job could not upload is included. Training uploads each epoch and its log (`hpc/hf_backup.py`).
+- **Hugging Face to the Mac:** `hpc/daily_mac.sh` once a day. It needs no VPN. It never deletes, and reports files that differ instead of overwriting them.
+- **Code:** changed on the Mac, pushed to git. `submit.sh` pulls before it submits and stops if code was edited on the cluster. The job log records the commit. `daily_mac.sh` reports work that is not committed or not pushed, but never commits by itself.
+- If compute nodes have no internet, uploads fail and the files stay on the cluster. Then copy them by hand:
+
+      rsync -av $KIAC:training/symbol_training/metrics/ <backup folder>/training/symbol_training/metrics/
+      rsync -av $KIAC:training/symbol_training/logs_inference/ <backup folder>/training/symbol_training/logs_inference/

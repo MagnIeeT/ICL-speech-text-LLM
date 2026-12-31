@@ -371,9 +371,16 @@ printf '%s\n' "Samples:         ${SAMPLES_TAG:-<full>}"
 printf '%s\n' "Metrics Dir:     ${METRICS_DIR}/${RUN_NAME}"
 printf '%s\n' "Run Name:        ${RUN_NAME}"
 printf '%s\n' "Log File:        ${LOG_FILE}"
+printf '%s\n' "Git commit:      $(git rev-parse HEAD)$(git diff --quiet HEAD || printf ' + uncommitted changes')"
 printf '%s\n' "============================================================"
 
 export CUDA_VISIBLE_DEVICES
+
+# With HF_BACKUP_REPO set (e.g. in .env), metrics and logs go to that private repo when the run ends, also after an error.
+if [[ -n "${HF_BACKUP_REPO:-}" ]]; then
+    export HF_BACKUP_REPO
+    trap 'python hpc/sync_results.py push "${HOME}/training/symbol_training" >> "${LOG_FILE}" 2>&1 || true' EXIT
+fi
 
 python inference.py \
     --model_type "${MODEL_TYPE}" \

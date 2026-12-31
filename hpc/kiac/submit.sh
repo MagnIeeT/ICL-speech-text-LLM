@@ -24,6 +24,12 @@ names()  { job "$1" "$2" "$3" VALIDATION_MODES=original NO_LEGEND=true; }
 naming() { job "$1" "$2" "$3" VALIDATION_MODES=original,fixed SYMBOL_MAP_FILE="$MAPS"; }
 wrong()  { job "$1" "$2" "$3" VALIDATION_MODES=flipped VAL_FLIP_SEED=2; }
 
+# Code comes only from git: get the newest version before submitting, stop if it was edited here.
+if [[ ${DRY:-0} != 1 ]]; then
+  [[ -z "$(git status --porcelain -uno)" ]] || { echo "code was changed on the cluster; commit or undo it first" >&2; exit 1; }
+  git pull --ff-only
+fi
+
 case "${1:-}" in
   smoke)
     N=8; half smoke_qa_base qwen base; half smoke_af_Flip_s1_e5 flamingo "$AF1" ;;
