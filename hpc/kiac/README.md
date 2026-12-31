@@ -22,8 +22,22 @@ Nothing here submits by itself. The real `.env` is written to the project root b
 | Speech Commands | download the original data; the conversion script is not in the repo either |
 | SPRSound, HeySQuAD | download the original data, then `utils/process_sprsound.py`, `utils/process_heysquad.py` |
 
-## 2. Partition
-Then set the partition and GPU lines at the top of `job.sbatch` (`sinfo` lists the partitions).
+## 2. Partition and cluster rules
+`job.sbatch` uses `ada`. From the KIAC user manual and `sinfo` (31 Dec 2026):
+
+| Partition | GPU nodes | Limit |
+|---|---|---|
+| `ada` | cn7 to cn9, ADA6000 48 GB | 48 h |
+| `long` | cn1, cn4 | 48 h |
+| `short` | cn2, cn5 | 24 h |
+| `medium` | cn3 | 24 h |
+| `a100` | cn6, 80 GB | 24 h |
+| `h200` | cn10, 140 GB, needs `--account=<group>` | 24 h |
+
+- The login node is only for login, files and submitting. No jobs, scripts or workloads there, and no VS Code or other remote IDE.
+- The manual gives 100 GB in home and 300 GB in scratch, and elsewhere 200 GB per user. Keep models and data in scratch.
+- No backup on the cluster: copy results back (section 4) and use `HF_BACKUP_REPO`.
+- Accounts are blocked after 90 days without use, and deleted after 90 more.
 
 ## 3. Test, then submit (ask before submitting)
     bash submit.sh smoke   # 8 clips per task, one Qwen and one AF3 job
