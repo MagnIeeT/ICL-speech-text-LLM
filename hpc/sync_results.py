@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Copy inference results (metrics and logs) between a machine and the private Hugging Face backup repo.
+"""Copy inference results between a machine and the private Hugging Face backup repo.
 
-  python hpc/sync_results.py push <results root>   # cluster, after each job: upload what is new or changed
-  python hpc/sync_results.py pull <results root>   # Mac, daily: download what is missing
+  python hpc/sync_results.py push <results root>   # cluster, after each job: upload new or changed predictions, scores and logs
+  python hpc/sync_results.py pull <results root>   # Mac, daily: download missing predictions and scores, no logs
   python hpc/sync_results.py code <git repo>...    # report work that is not committed or not pushed
 
 <results root> is training/symbol_training; HF_BACKUP_REPO names the repo. Nothing is ever deleted, and `pull`
-does not overwrite a local file that differs: it reports it, except for logs that have only grown.
+does not overwrite a local file that differs: it reports it.
 """
 import argparse
 import logging
@@ -17,13 +17,14 @@ import time
 
 from hf_backup import _api, _online_env
 
-FOLDERS = ("metrics", "logs_inference")   # training logs and checkpoints are uploaded by hf_backup.py
+PUSH = ("metrics", "logs_inference")   # training logs and checkpoints are uploaded by hf_backup.py
+PULL = ("metrics",)                    # predictions and scores
 
 
 def remote_files(api, repo, folders):
     from huggingface_hub.hf_api import RepoFile
     return {f.path: f.size for f in api.list_repo_tree(repo, recursive=True)
-            if isinstance(f, RepoFile) and f.path.split("/")[0] in folders}
+            if isinstance(f, RepoFile) and f.size and f.path.split("/")[0] in folders}
 
 
 def local_files(root, folders):
@@ -43,7 +44,7 @@ def push(repo, root, tries=5):
     for i in range(tries):
         try:
             api = _api(repo)
-            have, mine = remote_files(api, repo, FOLDERS), local_files(root, FOLDERS)
+            have, mine = remote_files(api, repo, PUSH), local_files(root, PUSH)
             todo = sorted(p for p, size in mine.items() if have.get(p) != size)
             if todo:
                 # bytes are read now: a job that is still writing its log must not change a file during the upload
@@ -61,19 +62,18 @@ def push(repo, root, tries=5):
 def pull(repo, root, dry=False):
     from huggingface_hub import snapshot_download
     api = _api(repo)
-    have, mine = remote_files(api, repo, FOLDERS), local_files(root, FOLDERS)
+    have, mine = remote_files(api, repo, PULL), local_files(root, PULL)
     new = [p for p in have if p not in mine]
-    grown = [p for p in have if p in mine and p.endswith(".log") and have[p] > mine[p]]
-    differ = [p for p in have if p in mine and have[p] != mine[p] and p not in grown]
-    print(f"{len(new)} new, {len(grown)} longer logs, {len(differ)} differ (kept as they are), "
-          f"{sum(have[p] for p in new + grown) / 1e6:.1f} MB")
+    differ = [p for p in have if p in mine and have[p] != mine[p]]
+    print(f"{len(new)} new, {len(differ)} differ (kept as they are), "
+          f"{sum(have[p] for p in new) / 1e6:.1f} MB")
     for p in differ:
         print("  differs:", p)
-    if dry or not new + grown:
+    if dry or not new:
         return True
-    snapshot_download(repo, local_dir=root, allow_patterns=[p.replace("[", "[[]") for p in new + grown])
-    now = local_files(root, FOLDERS)
-    left = [p for p in new + grown if now.get(p) != have[p]]
+    snapshot_download(repo, local_dir=root, allow_patterns=[p.replace("[", "[[]") for p in new])
+    now = local_files(root, PULL)
+    left = [p for p in new if now.get(p) != have[p]]
     print("missing after download:", left) if left else print("all downloaded")
     return not left
 

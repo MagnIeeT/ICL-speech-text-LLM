@@ -56,7 +56,7 @@ Wrong names use permutation seed 2, as in the Qwen runs of 29 Dec. The old AF3 r
 
 ## 4. Results and code sync
 - **Cluster to Hugging Face:** every inference job uploads its metrics and logs when it ends, also after an error (`hpc/sync_results.py push`). Anything an earlier job could not upload is included. Training uploads each epoch and its log (`hpc/hf_backup.py`).
-- **Hugging Face to the Mac:** `hpc/daily_mac.sh` once a day. It needs no VPN. It never deletes, and reports files that differ instead of overwriting them.
+- **Hugging Face to the Mac:** `hpc/daily_mac.sh` once a day, predictions and scores only. Logs stay on Hugging Face. It needs no VPN. It never deletes, and reports files that differ instead of overwriting them.
 - **Code:** changed on the Mac, pushed to git. `submit.sh` pulls before it submits and stops if code was edited on the cluster. The job log records the commit. `daily_mac.sh` reports work that is not committed or not pushed, but never commits by itself.
 - If compute nodes have no internet, uploads fail and the files stay on the cluster. Then copy them by hand:
 
