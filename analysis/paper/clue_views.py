@@ -5,7 +5,7 @@ SDS=(1,2,3); A1={"qwen":"qa","af3":"af"}; NO={}
 for bb in A1:
     for st in("IT","Sym","Flip"):
         for s in SDS:
-            D=rows(f"2026-12-29/no_{A1[bb]}_{st}_s{s}","original"); run=AF3_FLIPPED[(st,s)] if bb=="af3" else f"2026-12-29/cf_qa_{st}_s{s}"; L=maps(bb,st,s,run)
+            D=rows(prompt_run("no",A1[bb],st,s),"original"); run=AF3_FLIPPED[(st,s)] if bb=="af3" else prompt_run("cf","qa",st,s); L=maps(bb,st,s,run)
             for t in TASKS:
                 ix={c:i for i,c in enumerate(LAB[t])}; inv={v.lower():k.lower() for k,v in L[t].items()}; idn={k:k for k in LAB[t]}
                 a=[parse(D[x]["raw_prediction"],t,idn)[1] if x in D else None for x in BT[t]]

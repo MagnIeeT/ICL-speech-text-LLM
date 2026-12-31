@@ -1,12 +1,10 @@
 # Missing-definition runs (md_*): the correct class and others (half of all classes) have a name but no definition. Same missing set per clip for every model.
 from clue_views import *
-import os
 MD={}; bbs={"qwen":"qa","af3":"af"}
 for bb,a in bbs.items():
-    for st in("IT","Sym","Flip"):
-        for s in SDS:
-            run=f"2026-12-29/md_{a}_{st}_s{s}"
-            if not (os.path.exists(T0+"md_done/"+run.split("/")[1]) and glob.glob(M+run+"/*_p.json")): continue
+    for st in("base","IT","Sym","Flip"):
+        for s in((1,) if st=="base" else SDS):
+            run=prompt_run("md",a,st,s)
             for v,mode in(("both","original"),("sym","fixed"),("gen","fixed_generic_shuf1")):
                 if v!="both" and st!="Sym": continue
                 D=rows(run,mode)

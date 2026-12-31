@@ -5,7 +5,7 @@ def lab(bb,st,s,n,t):
     """class index per clip (-1 none). n: real, sym, gen, flip(class whose definition carries the answered name)"""
     ix={c:i for i,c in enumerate(LAB[t])}
     if n!="flip": return np.array([ix.get((lambda e:(e[2] or e[1]) if e else None)(P[(bb,st,s)][n].get(x)),-1) for x in BT[t]])
-    run=AF3_FLIPPED[(st,s)] if bb=="af3" else f"2026-12-29/cf_qa_{st}_s{s}"; L=maps(bb,st,s,run); D=rows(run,"flipped"); inv={v.lower():k.lower() for k,v in L[t].items()}; idn={k:k for k in LAB[t]}
+    run=AF3_FLIPPED[(st,s)] if bb=="af3" else prompt_run("cf","qa",st,s); L=maps(bb,st,s,run); D=rows(run,"flipped"); inv={v.lower():k.lower() for k,v in L[t].items()}; idn={k:k for k in LAB[t]}
     return np.array([ix.get(inv.get(parse(D[x]["raw_prediction"],t,idn)[1]),-1) if x in D else -1 for x in BT[t]])
 Y={}; G={t:np.array([LAB[t].index(GOLD[x]) for x in BT[t]]) for t in TASKS}
 for bb in("qwen","af3"):

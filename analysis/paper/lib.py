@@ -18,7 +18,7 @@ LAB={t:list(DEF[t]) for t in TASKS}   # prompt order
 LOGMAP={}
 def logmap(run,which):
     """shown-name maps from the inference log; which = nth map per task"""
-    day,n=run.split("/"); fs=glob.glob(T0+f"logs_inference/{day}/{n[:6]}*.log")
+    day,n=run.split("/"); fs=glob.glob(T0+f"logs_inference/{day}/{n.rstrip("_*")}*.log")
     out=defaultdict(list)
     for f in fs:
         for t,m in re.findall(r"VAL \[(\w+)\] symbol mapping: (\{.*?\})",open(f,errors="ignore").read()):

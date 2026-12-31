@@ -6,15 +6,14 @@ rng=np.random.default_rng(0); B=1000; STR=("base","IT","Sym","Flip"); sd=lambda 
 bbn={"qwen":"qa","af3":"af"}; g={t:np.asarray(G[t]) for t in TASKS}; K={t:len(LAB[t]) for t in TASKS}; Y1={}
 def ix(t): return {c:i for i,c in enumerate(LAB[t])}
 def base(bb,v,t):
-    if v=="name": D=rows(f"2026-12-29/no_{bbn[bb]}_base","original"); return np.array([ix(t).get(parse(D[x]["raw_prediction"],t,{k:k for k in LAB[t]})[1],-1) if x in D else -1 for x in BT[t]])
+    if v=="name": D=rows(prompt_run("no",bbn[bb],"base"),"original"); return np.array([ix(t).get(parse(D[x]["raw_prediction"],t,{k:k for k in LAB[t]})[1],-1) if x in D else -1 for x in BT[t]])
     return lab(bb,"base",1,{"both":"real"}.get(v,v),t)
 for bb in bbs:
     for st in STR:
         for s in sd(st):
             for t in TASKS:
                 for v in("both","name","gen","sym","half"):
-                    if st=="base":
-                        if v!="half": Y1[bb,st,s,v,t]=base(bb,v,t)
+                    if st=="base" and v!="half": Y1[bb,st,s,v,t]=base(bb,v,t)
                     else: Y1[bb,st,s,v,t]=np.asarray(MD[bb,st,s,"both",t] if v=="half" else view(bb,st,s,"right",v,t))
                 for v in("gen","sym"):
                     q=P[(bb,st,s)][v]; Y1[bb,st,s,v+"_strict",t]=np.array([ix(t).get(q[x][1],-1) if x in q and q[x][0].startswith("listed") else -1 for x in BT[t]])
@@ -47,6 +46,9 @@ if __name__=="__main__":
             R["diff"][f"{bb}|{st}|gain"]=mean_ci(bb,[(1,st,"both"),(-1,st,b)])
         for st in("Sym","Flip"):
             for v in("both","half","name","gen"): R["diff"][f"{bb}|IT-{st}|{v}"]=mean_ci(bb,[(1,"IT",v),(-1,st,v)])
+    for bb in bbs:   # last, so that the random draws of the intervals above do not change
+        R["diff"][f"{bb}|base|half-name"]=mean_ci(bb,[(1,"base","half"),(-1,"base","name")])
+        for st in("Sym","Flip"): R["diff"][f"{bb}|{st}-base|half-name"]=mean_ci(bb,[(1,st,"half"),(-1,st,"name"),(-1,"base","half"),(1,"base","name")])
     json.dump(R,open(sys.argv[1],"w"),indent=1)
     for k in("mean","wrong"): print(k); [print("  ",a,b) for a,b in R[k].items() if a.count("|")==2]
     print("diff"); [print("  ",a,round(b["mean"],1),"±",round(b["std"],1),np.round(b["ci"],1)) for a,b in R["diff"].items()]

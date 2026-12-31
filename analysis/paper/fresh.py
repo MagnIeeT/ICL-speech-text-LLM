@@ -8,12 +8,23 @@ from difficulty import load, UNSEEN, GEN
 
 QR = {"IT": ["2026-09-01/235158_*", "2026-09-01/235236_*", "2026-09-02/092914_*"],
       "Sym": ["2026-09-02/092928_*", "2026-09-02/093100_*", "2026-09-02/093251_*"]}
+# These three checkpoints were first tested at another epoch. The runs of 31 Dec use epoch 5, which is best on validation with real names, as for all others.
+E5, E5_DAY = {("qa", "IT", 3), ("af", "Flip", 1), ("af", "Flip", 3)}, "2026-12-31"
+
+
+def prompt_run(kind, a, st, s=None):
+    """Run of a test prompt: no = names only, md = half the definitions, cf = wrong names. a: qa or af; s: seed, not used for base."""
+    if st == "base":
+        return f"{E5_DAY if kind == 'md' else '2026-12-29'}/{kind}_{a}_base"
+    return f"{E5_DAY}/{kind}_{a}_{st}_s{s}_e5" if (a, st, s) in E5 else f"2026-12-29/{kind}_{a}_{st}_s{s}"
+
+
 # AF3 only: names permuted per instance so they contradict the definitions (mode "flipped",
 # predicted_label already mapped back to the class whose definition carried the answered name).
 AF3_FLIPPED = {("base", 1): "2026-09-02/153300_*",
                ("IT", 1): "2026-09-02/151142_*", ("IT", 2): "2026-09-02/151202_*", ("IT", 3): "2026-09-02/152553_*",
                ("Sym", 1): "2026-09-02/152609_*", ("Sym", 2): "2026-09-02/152628_*", ("Sym", 3): "2026-09-02/152838_*",
-               ("Flip", 1): "2026-09-03/015906_*", ("Flip", 2): "2026-09-03/020043_*", ("Flip", 3): "2026-09-03/020129_*"}
+               ("Flip", 1): prompt_run("cf", "af", "Flip", 1), ("Flip", 2): "2026-09-03/020043_*", ("Flip", 3): prompt_run("cf", "af", "Flip", 3)}
 
 
 def ck(bb, st, s=1, flipped=False):
@@ -26,6 +37,9 @@ def ck(bb, st, s=1, flipped=False):
 
 
 def _ck(bb, st, s):
+    if ({"qwen": "qa", "af3": "af"}[bb], st, s) in E5:
+        r = f"{E5_DAY}/nt_qa_IT_s3_e5" if bb == "qwen" else f"{E5_DAY}/fl_af_s{s}_e5"
+        return {"real": (r, "original"), "sym": (r, "fixed"), "gen": (r, GEN)}
     if st == "base":
         if bb == "af3":
             r = "2026-12-20/af_nt_base"; return {"real": (r, "original"), "sym": (r, "fixed"), "gen": (r, GEN)}

@@ -1,13 +1,11 @@
-# names-only runs (metrics/2026-12-29/no_*): real names, definitions removed. Per task, both models, 3 seeds.
+# names-only runs (no_*): real names, definitions removed. Per task, both models, 3 seeds.
 from per_task import *
 import os
 S1={"qwen":"qa","af3":"af"}; Z={}
 for bb in S1:
     for st in("base","IT","Sym","Flip"):
         for s in sd(st):
-            n=f"no_{S1[bb]}_"+("base" if st=="base" else f"{st}_s{s}")
-            if not glob.glob(M+f"2026-12-29/{n}/*_p.json"): print("not finished:",n); continue
-            D=rows("2026-12-29/"+n,"original")
+            D=rows(prompt_run("no",S1[bb],st,s),"original")
             for t in TASKS: Z[(bb,st,s,t)]=np.array([x in D and parse(D[x]["raw_prediction"],t,{k:k for k in LAB[t]})[1]==GOLD[x] for x in BT[t]],float)*100
 def V(bb,st,s,t): return np.vstack([X[(bb,st,s,t)][[0,2,3,4]],Z[(bb,st,s,t)]])   # both, definitions only (label1), DEF, NAME, names only
 def bt(bb,st,ts,n=1000):

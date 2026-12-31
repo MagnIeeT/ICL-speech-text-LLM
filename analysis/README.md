@@ -15,6 +15,7 @@ They read saved predictions, no GPU needed. Predictions are expected in `~/train
 | `make_ids.py` | Makes the clip list `ids.json` (not in git), run once |
 
 The other files there are helpers that these scripts import.
+`fresh.py` lists which saved run belongs to each model, strategy, run and prompt. `main_f1.py` also needs the logs of the wrong-name runs (`cf_*`), for the name mapping.
 
 ```bash
 cd analysis/paper

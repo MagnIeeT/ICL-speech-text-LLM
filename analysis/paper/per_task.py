@@ -1,16 +1,16 @@
 # every main number per task, both models: real, symbols, label1..N (credited), wrong-name test DEF / NAME
 from lib import *
-from fresh import AF3_FLIPPED
+from fresh import AF3_FLIPPED,prompt_run
 import itertools
 P=table(); BT={t:sorted(x for x in KEEP if x[0]==t) for t in TASKS}; X={}; C=["real","sym","lab1","DEF","NAME"]
 def maps(bb,st,s,run):
     if bb=="af3": return {t:v[0] for t,v in logmap(run,0).items()}
-    txt=open(T0+f"logs_inference/2026-12-29/{run.split('/')[1]}.log",errors="ignore").read()
+    txt=open(T0+f"logs_inference/{run}.log",errors="ignore").read()
     return {t:ast.literal_eval(m) for t,m in re.findall(r"VAL \[(\w+)\] symbol mapping: (\{.*?\})",txt)}
 for bb in("qwen","af3"):
     for st in("base","IT","Sym","Flip"):
         for s in((1,) if st=="base" else (1,2,3)):
-            run=AF3_FLIPPED[(st,s)] if bb=="af3" else "2026-12-29/cf_qa_"+("base" if st=="base" else f"{st}_s{s}")
+            run=AF3_FLIPPED[(st,s)] if bb=="af3" else prompt_run("cf","qa",st,s)
             D=rows(run,"flipped"); L=maps(bb,st,s,run); Q=P[(bb,st,s)]
             for t in TASKS:
                 m={k.lower():v.lower() for k,v in L[t].items()}; idn={k:k for k in LAB[t]}; v=[]
