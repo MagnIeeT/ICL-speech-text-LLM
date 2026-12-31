@@ -43,7 +43,7 @@ The job (`setup.sbatch` runs `setup.sh`, no GPU) writes `.env`, downloads the te
 
 ## 3. Test, then submit (ask before submitting)
     bash submit.sh smoke   # 8 clips per task, one Qwen and one AF3 job
-    bash submit.sh batch1  # 14 jobs; at most 4 fit in the queue (2 run at a time), so repeat it until all are in
+    bash submit.sh batch1  # 14 runs in 2 Slurm jobs; repeat it to submit only what is missing
     squeue --me
 
 ## Batch 1
