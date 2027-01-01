@@ -1,8 +1,8 @@
-"""The class that an answer names, with the rules of the first paper (analysis/paper/lib.py): cardIssues counts as card_issues,
+"""The class that an answer names, with the rules of the first paper (analysis/paper/answer_rules.py): cardIssues counts as card_issues,
 a real class name or a definition counts for its class, a symbol with a small spelling mistake counts for the nearest one."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "analysis", "paper"))
-from lib import DEF, MAP, T0, parse, rescue
+from answer_rules import DEF, T0, parse, rescue
 import json
 
 FILES = {"symbols1": "fixed_draw1", "symbols2": "fixed_draw2", "labels1": "generic_shuf1", "labels2": "generic_shuf2"}
