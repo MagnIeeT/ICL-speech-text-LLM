@@ -12,6 +12,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
 from sklearn.preprocessing import StandardScaler
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scoring import answer_class
+
 STRENGTH, SHUFFLES, TEST = (1e-4, 1e-3, 1e-2), 20, ("minds14_fr", "minds14_ko")
 SETS = {"symbols": ("symbols1", "symbols2"), "labels": ("labels1", "labels2"), "names": ("names",)}   # the first set is used for testing
 acc = lambda y, p: 100 * float(np.mean(y == p))
@@ -45,6 +48,7 @@ def load(folder, name):
     """Rows and states of a model; label1..N is saved in its own files."""
     parts = [n for n in (name, name + "_labels") if os.path.exists(f"{folder}/{n}.json")]
     R = [(r, p, i) for p, n in enumerate(parts) for i, r in enumerate(json.load(open(f"{folder}/{n}.json")))]
+    for r, _, _ in R: r["answer"] = answer_class(r["raw"], r["task"], r["prompt"])      # scored as in the first paper
     H = [np.load(f"{folder}/{n}.npy", mmap_mode="r") for n in parts]
     col = {k: np.array([r[k] for r, _, _ in R]) for k in ("task", "split", "prompt", "gold", "answer", "clip")}
     part, row = np.array([p for _, p, _ in R]), np.array([i for _, _, i in R])

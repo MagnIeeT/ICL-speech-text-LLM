@@ -8,7 +8,9 @@
 #SBATCH --output=%x_%j.out
 # Qwen2-Audio. Each argument is one action, they run one after another. Submit from this folder, split over two jobs when GPUs are free.
 #   save MODEL [labels]     answers and hidden states with regular names and symbols, or with label1..N
-#   patch MODEL PROMPT      Part B, needs the saved states. PROMPT: symbols1, symbols2, labels1
+#   patch MODEL WEAK [STRONG [FROM]]   Part B, needs the saved states: copy from prompt STRONG (default names) of model FROM
+#                               (default the same) into prompt WEAK of MODEL.
+#                               Prompts: names, symbols1, symbols2, labels1
 #   probe MODEL MODEL ...   Part A for all saved prompts, CPU only: add --gres=none
 # Example: sbatch run.sbatch "save qa_IT_s1 labels" "patch qa_IT_s1 symbols1"        LIMIT=4 in front = test run
 set -euo pipefail
@@ -41,7 +43,7 @@ save() {
 }
 patch() {
   local ck; ck="$(checkpoint "$1")"
-  python $HERE/patch.py --name "$1" --checkpoint "$ck" --maps "$MAPS" --states "$STATES" --prompt "$2" --out "$OUT/patch_$1_$2.json" --limit "$LIMIT"
+  python $HERE/patch.py --name "$1" --checkpoint "$ck" --maps "$MAPS" --states "$STATES" --prompt "$2" --source "${3:-names}" --source-name "${4:-$1}" --out "$OUT/patch_${4:-$1}_${3:-names}_to_$1_$2.json" --limit "$LIMIT"
 }
 probe() { python $HERE/probe.py "$STATES" "$OUT/step1_probe.json" "$@"; }
 

@@ -4,7 +4,8 @@
 |---|---|---|
 | `save_states.py` | Asks the model about each MInDS clip, saves its answer and the hidden states before the answer | GPU |
 | `probe.py` | Part A: trains one small classifier per layer on English, tests it on French and Korean | CPU |
-| `patch.py` | Part B: copies the state of the regular prompt into the symbol prompt and sees if the answer changes | GPU |
+| `patch.py` | Part B: copies the state of the strong prompt into the weak one and sees if the answer changes | GPU |
+| `scoring.py` | Which class an answer names, same rules as the first paper | |
 | `shift.py` | Extra: how far the states of two models differ at each layer | CPU |
 | `run.sbatch` | Runs these for Qwen2-Audio, see the examples at its top | Slurm |
 
