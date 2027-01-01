@@ -4,6 +4,7 @@
 |---|---|---|
 | `save_states.py` | Asks the model about each MInDS clip, saves its answer and the hidden states before the answer | GPU |
 | `probe.py` | Trains one small classifier per layer on English, tests it on French and Korean | CPU |
+| `shift.py` | Extra: how far the states of two models differ at each layer | CPU |
 | `run.sbatch` | Runs both for Qwen2-Audio run 1: IT, Sym, pre-trained | Slurm |
 
 Before the first run on the cluster: `bash hpc/kiac/get_data.sh minds` and the two checkpoints named in `run.sbatch`.
