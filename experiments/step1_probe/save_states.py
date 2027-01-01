@@ -2,9 +2,9 @@
 
 Hidden state = output of each decoder layer at the last prompt token, just before the first answer token.
 Clips: English validation + test (the English train clips were used for fine-tuning), all French and Korean clips.
-Prompts: regular names and two symbol sets. Prompts, model loading and decoding are those of inference.py.
+Names in the prompt (--prompts): names = regular, symbols1/2 = two symbol sets, labels1/2 = label1..N in two orders. Prompts, model loading and decoding are those of inference.py.
 
-  python experiments/step1_probe/save_states.py --name qa_IT_s1 --checkpoint .../lora_epoch3_periodic.pt --maps A.json,B.json --out DIR
+  python experiments/step1_probe/save_states.py --name qa_IT_s1 --checkpoint .../lora_epoch3_periodic.pt --maps DIR --out DIR
 
 Writes OUT/NAME.npy (answers x layers x size, float16) and OUT/NAME.json (one row per answer, same order).
 """
@@ -20,6 +20,7 @@ from datasets import Audio, concatenate_datasets, load_from_disk
 from config.data_config.master_config import DatasetSplit, DatasetType, get_dataset_config
 from dataload import data_utils
 
+MAPS = {"symbols1": "fixed_draw1", "symbols2": "fixed_draw2", "labels1": "generic_shuf1", "labels2": "generic_shuf2"}
 SPLITS = {"minds14_en": ("validation", "test"), "minds14_fr": ("train", "validation", "test"), "minds14_ko": ("train", "validation", "test")}
 
 
@@ -68,41 +69,50 @@ def record_states(model):
     return states
 
 
+def load_model(name, checkpoint, prompts, maps):
+    """The model with the clips and name maps, ready to answer. prompts: names first if it is included."""
+    files = [f"{maps}/{MAPS[q]}.json" for q in prompts if q != "names"]
+    modes = (["original"] if "names" in prompts else []) + (["fixed"] if files else [])
+    run = InferenceOrchestrator(checkpoint_path=checkpoint, dataset_type="-".join(SPLITS), model_type="qwen", num_examples=0, run_name=name,
+                                validation_modes=",".join(modes), num_workers=2, val_batch_size=1, symbol_map_file=",".join(files) or None)
+    run.setup_model_and_data(run.load_checkpoint_and_config())
+    run._apply_symbol_map_file()
+    return run
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--name", required=True)
     p.add_argument("--checkpoint", default="", help="empty = pre-trained model")
-    p.add_argument("--maps", required=True, help="two symbol map files, separated by a comma")
+    p.add_argument("--maps", required=True, help="folder with the name maps")
+    p.add_argument("--prompts", default="names,symbols1,symbols2")
     p.add_argument("--out", required=True)
     p.add_argument("--limit", type=int, default=0, help="clips per split, 0 = all")
-    a = p.parse_args()
+    a = p.parse_args(); prompts = a.prompts.split(",")
+    assert "names" not in prompts[1:], "names must come first"
 
     info = {}
     for task in SPLITS:
         data_utils._DATASET_CACHE[f"{task}_test"], info[task] = join_splits(task, a.limit)   # used in place of the test split
 
-    run = InferenceOrchestrator(checkpoint_path=a.checkpoint, dataset_type="-".join(SPLITS), model_type="qwen", num_examples=0,
-                                run_name=a.name, validation_modes="original,fixed", num_workers=2, val_batch_size=1, symbol_map_file=a.maps)
-    run.setup_model_and_data(run.load_checkpoint_and_config())
-    run._apply_symbol_map_file()
+    run = load_model(a.name, a.checkpoint, prompts, a.maps)
     states = record_states(run.model)
     _, _, preds = run.run_comprehensive_inference()
 
     # The answers must line up with the clips and with the states, otherwise stop.
     clips = [dict(task=t, **x) for t in SPLITS for x in info[t]]
-    assert len(preds) == len(states) == 3 * len(clips), (len(preds), len(states), len(clips))
-    prompt = {"original": "names", "fixed": "symbols1"}
+    assert len(preds) == len(states) == len(prompts) * len(clips), (len(preds), len(states), len(clips))
     rows = []
     for i, (x, (text, _)) in enumerate(zip(preds, states)):
-        c = clips[i % len(clips)]
-        assert x["raw_prediction"] == text and x["dataset_type"] == c["task"] and x["true_label"].lower() == c["gold"], i
-        rows.append(dict(c, prompt=prompt.get(x["validation_mode"], "symbols2"), raw=text, answer=x["predicted_label"].lower()))
+        c, prompt = clips[i % len(clips)], prompts[i // len(clips)]
+        assert x["raw_prediction"] == text and x["dataset_type"] == c["task"] and x["true_label"].lower() == c["gold"] and (x["validation_mode"] == "original") == (prompt == "names"), i
+        rows.append(dict(c, prompt=prompt, raw=text, answer=x["predicted_label"].lower()))
     h = np.stack([s for _, s in states])
     assert np.isfinite(h).all()
     os.makedirs(a.out, exist_ok=True)
     np.save(f"{a.out}/{a.name}.npy", h)
     json.dump(rows, open(f"{a.out}/{a.name}.json", "w"), indent=0)
-    print("saved", a.name, h.shape, Counter((r["task"], r["split"]) for r in rows if r["prompt"] == "names"))
+    print("saved", a.name, h.shape, Counter((r["task"], r["split"]) for r in rows if r["prompt"] == prompts[0]))
 
 
 if __name__ == "__main__":
