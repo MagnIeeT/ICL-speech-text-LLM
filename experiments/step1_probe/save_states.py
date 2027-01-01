@@ -32,7 +32,7 @@ def join_splits(task, limit):
         info += [dict(split=split, clip=hashlib.md5(a["bytes"]).hexdigest(), gold=str(g).lower())
                  for a, g in zip(d.cast_column("audio", Audio(decode=False))["audio"], d[cfg.completion_key])]
     seen, keep = set(), []
-    for i, x in enumerate(info):                  # the French and Korean validation sets hold each recording three times
+    for i, x in enumerate(info):                  # safety: no recording twice
         if x["clip"] not in seen:
             seen.add(x["clip"]); keep.append(i)
     if limit:                                     # test run: a few clips of each split
