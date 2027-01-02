@@ -25,6 +25,7 @@ def parse(raw,t,shown):
     r=raw.strip().lower(); inv={compact(v):c for c,v in shown.items()}; cr=canon(r)
     if t=="skit_s2i" and cr=="unauthorized_transaction" : cr="unauthorised_transaction"
     if compact(cr) in inv: return "listed",inv[compact(cr)]   # cardIssues = card issues = card_issues
+    if r.isdigit() and "label"+r in inv: return "listed",inv["label"+r]   # 7 = label7
     toks=re.findall(r"[^\W_]+",r)
     head=compact(r.split(":")[0])
     if head in inv: return "listed+text",inv[head]
