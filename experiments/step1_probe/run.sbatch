@@ -11,6 +11,7 @@
 #   patch MODEL WEAK [STRONG [FROM]]   Part B, needs the saved states: copy from prompt STRONG (default names) of model FROM
 #                               (default the same) into prompt WEAK of MODEL.
 #                               Prompts: names, symbols1, symbols2, labels1
+#   tokens MODEL WEAK STRONG CLIPS     Part B with all tokens after the class list. CLIPS: result of an earlier patch run, below METRICS_DIR
 #   probe MODEL MODEL ...   Part A for all saved prompts, CPU only: add --gres=none
 # Example: sbatch run.sbatch "save qa_IT_s1 labels" "patch qa_IT_s1 symbols1"        LIMIT=4 in front = test run
 set -euo pipefail
@@ -45,12 +46,16 @@ patch() {
   local ck; ck="$(checkpoint "$1")"
   python $HERE/patch.py --name "$1" --checkpoint "$ck" --maps "$MAPS" --states "$STATES" --prompt "$2" --source "${3:-names}" --source-name "${4:-$1}" --out "$OUT/patch_${4:-$1}_${3:-names}_to_$1_$2.json" --limit "$LIMIT"
 }
+tokens() {
+  local ck; ck="$(checkpoint "$1")"
+  python $HERE/copy_tokens.py --name "$1" --checkpoint "$ck" --maps "$MAPS" --prompt "$2" --source "$3" --clips "$METRICS_DIR/$4" --out "$OUT/tokens_$1_$3_to_$2.json" --limit "$LIMIT"
+}
 probe() { python $HERE/probe.py "$STATES" "$OUT/step1_probe.json" "$@"; }
 
 for action in "$@"; do
   echo "== $(date +%T) $action"
   read -ra words <<< "$action"
-  case ${words[0]} in save|patch|probe) "${words[@]}" ;; *) echo "unknown action: $action" >&2; exit 1 ;; esac
+  case ${words[0]} in save|patch|tokens|probe) "${words[@]}" ;; *) echo "unknown action: $action" >&2; exit 1 ;; esac
 done
 [[ $LIMIT != 0 ]] || python hpc/sync_results.py push "$BASE_OUTPUT_DIR"     # to the private Hugging Face repo
 echo "== $(date +%T) finished"
