@@ -6,7 +6,7 @@
 | `probe.py` | Part A: trains one small classifier per layer on English, tests it on French and Korean | CPU |
 | `patch.py` | Part B: copies the state of the strong prompt into the weak one and sees if the answer changes | GPU |
 | `copy_tokens.py` | Part B with all tokens after the class list (audio and closing tokens), on the clips of `patch.py` | GPU |
-| `steer.py` | Adds one average shift, learned on English, to every clip; control: a random shift | GPU |
+| `steer.py` | Changes the model's state towards a teacher, learned on English: one average shift, or a small map; each with a control | GPU |
 | `steer_summary.py` | Steering in numbers, with the setting chosen on English | CPU |
 | `map_check.py` | Can a small map learned on English predict the teacher's state from the model's state? | CPU |
 | `patch_summary.py` | Part B in numbers: % right per layer and donor, next to the probe on the same clips | CPU |

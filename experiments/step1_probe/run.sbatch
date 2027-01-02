@@ -12,7 +12,8 @@
 #                               (default the same) into prompt WEAK of MODEL.
 #                               Prompts: names, symbols1, symbols2, labels1
 #   tokens MODEL WEAK STRONG CLIPS     Part B with all tokens after the class list. CLIPS: result of an earlier patch run, below METRICS_DIR
-#   steer MODEL TEACHER PROMPT LAYERS  one average shift towards TEACHER, needs the saved states of both. LAYERS such as 12,15
+#   steer MODEL TEACHER PROMPT LAYERS [KINDS]  change the state of MODEL towards TEACHER, needs the saved states of both. LAYERS such as 12,15.
+#                               KINDS: average,random (default) or map,mixed
 #   probe MODEL MODEL ...   Part A for all saved prompts, CPU only: add --gres=none
 # Example: sbatch run.sbatch "save qa_IT_s1 labels" "patch qa_IT_s1 symbols1"        LIMIT=4 in front = test run
 set -euo pipefail
@@ -53,7 +54,7 @@ tokens() {
 }
 steer() {
   local ck; ck="$(checkpoint "$1")"
-  python $HERE/steer.py --name "$1" --teacher "$2" --checkpoint "$ck" --maps "$MAPS" --states "$STATES" --prompt "$3" --layers "$4" --out "$OUT/steer_$1_to_$2_$3_layers${4//,/-}.json" --limit "$LIMIT"
+  python $HERE/steer.py --name "$1" --teacher "$2" --checkpoint "$ck" --maps "$MAPS" --states "$STATES" --prompt "$3" --layers "$4" --kinds "${5:-average,random}" --out "$OUT/steer_$1_to_$2_$3_${5:-average,random}_layers${4//,/-}.json" --limit "$LIMIT"
 }
 probe() { python $HERE/probe.py "$STATES" "$OUT/step1_probe.json" "$@"; }
 
