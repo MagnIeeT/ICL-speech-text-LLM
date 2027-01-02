@@ -15,7 +15,7 @@ FILES = {"qa_IT_s1_symbols1": ("qa_IT_s1", "symbols1"), "qa_IT_s1_symbols2": ("q
          "qa_IT_s1_names_to_qa_base_names": ("qa_base", "names"), "qa_Sym_s1_symbols1_to_qa_base_symbols1": ("qa_base", "symbols1")}
 
 folder, dest = sys.argv[1:]; probe = json.load(open(f"{folder}/step1_probe_answers.json")); out = {}
-percent = lambda hits: round(100 * sum(hits) / len(hits), 1)
+percent = lambda hits: round(100 * sum(hits) / len(hits), 3)
 for file, (model, prompt) in FILES.items():
     rows = json.load(open(f"{folder}/patch_{file}.json")); out[file] = {}
     for r in rows: r["answer"] = answer_class(r["raw"], r["task"], prompt)
