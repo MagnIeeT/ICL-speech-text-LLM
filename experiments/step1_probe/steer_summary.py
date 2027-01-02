@@ -14,7 +14,7 @@ none = D[("none", None, 0)]; out = dict(settings=[], chosen={})
 for (kind, layer, s), tasks in D.items():
     for t, x in tasks.items():
         g, v = (np.array(z) for z in zip(*x.values())); b = np.array([none[t][c][1] for c in x]); w = b != g
-        out["settings"].append(dict(shift=kind, layer=layer, strength=s, task=t, clips=len(g), f1=round(f1(g, v), 2), accuracy=round(100 * float((v == g).mean()), 2),
+        out["settings"].append(dict(shift=kind, layer=layer, strength=s, task=t, clips=len(g), f1=round(f1(g, v), 5), accuracy=round(100 * float((v == g).mean()), 2),
                                     wrong_before=int(w.sum()), fixed=int((v == g)[w].sum()), right_before=int((~w).sum()), broken=int((v != g)[~w].sum())))
 best = max((r for r in out["settings"] if r["task"] == "minds14_en" and r["shift"] == "average"), key=lambda r: r["f1"]); key = (best["layer"], best["strength"])
 out["chosen"] = dict(layer=key[0], strength=key[1]); rng = np.random.default_rng(0)
