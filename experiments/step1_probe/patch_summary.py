@@ -12,7 +12,8 @@ KIND = {"names": "names", "symbols1": "symbols", "symbols2": "symbols", "labels1
 #        file                                          studied model, weak prompt
 FILES = {"qa_IT_s1_symbols1": ("qa_IT_s1", "symbols1"), "qa_IT_s1_symbols2": ("qa_IT_s1", "symbols2"), "qa_IT_s1_labels1": ("qa_IT_s1", "labels1"),
          "qa_Sym_s1_symbols1_to_qa_Sym_s1_names": ("qa_Sym_s1", "names"), "qa_Sym_s1_labels1_to_qa_Sym_s1_names": ("qa_Sym_s1", "names"),
-         "qa_IT_s1_names_to_qa_base_names": ("qa_base", "names"), "qa_Sym_s1_symbols1_to_qa_base_symbols1": ("qa_base", "symbols1")}
+         "qa_IT_s1_names_to_qa_base_names": ("qa_base", "names"), "qa_Sym_s1_symbols1_to_qa_base_symbols1": ("qa_base", "symbols1"),
+         "qa_Sym_s1_symbols1_to_qa_IT_s1_symbols1": ("qa_IT_s1", "symbols1")}
 
 folder, dest = sys.argv[1:]; probe = json.load(open(f"{folder}/step1_probe_answers.json")); out = {}
 percent = lambda hits: round(100 * sum(hits) / len(hits), 3)
