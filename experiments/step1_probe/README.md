@@ -7,6 +7,7 @@
 | `patch.py` | Part B: copies the state of the strong prompt into the weak one and sees if the answer changes | GPU |
 | `copy_tokens.py` | Part B with all tokens after the class list (audio and closing tokens), on the clips of `patch.py` | GPU |
 | `steer.py` | Adds one average shift, learned on English, to every clip; control: a random shift | GPU |
+| `steer_summary.py` | Steering in numbers, with the setting chosen on English | CPU |
 | `patch_summary.py` | Part B in numbers: % right per layer and donor, next to the probe on the same clips | CPU |
 | `tokens_summary.py` | Summary of `copy_tokens.py`, and how the answers depend on the symbol set, per class | CPU |
 | `scoring.py` | Which class an answer names, same rules as the first paper | |
