@@ -14,6 +14,8 @@
 #   tokens MODEL WEAK STRONG CLIPS     Part B with all tokens after the class list. CLIPS: result of an earlier patch run, below METRICS_DIR
 #   steer MODEL TEACHER PROMPT LAYERS [KINDS]  change the state of MODEL towards TEACHER, needs the saved states of both. LAYERS such as 12,15.
 #                               KINDS: average,random (default) or map,mixed
+#   shuffled MODEL          answers and states with the same 14 symbols, shuffled for every clip
+#   symbolprobe MODEL ...   probe for the symbol on those states, CPU only
 #   probe MODEL MODEL ...   Part A for all saved prompts, CPU only: add --gres=none
 # Example: sbatch run.sbatch "save qa_IT_s1 labels" "patch qa_IT_s1 symbols1"        LIMIT=4 in front = test run
 set -euo pipefail
@@ -56,12 +58,18 @@ steer() {
   local ck; ck="$(checkpoint "$1")"
   python $HERE/steer.py --name "$1" --teacher "$2" --checkpoint "$ck" --maps "$MAPS" --states "$STATES" --prompt "$3" --layers "$4" --kinds "${5:-average,random}" --out "$OUT/steer_$1_to_$2_$3_${5:-average,random}_layers${4//,/-}.json" --limit "$LIMIT"
 }
+shuffled() {
+  local ck; ck="$(checkpoint "$1")"
+  python $HERE/shuffled_states.py --name "$1" --checkpoint "$ck" --maps "$MAPS" --out "$SAVE/shuffled" --limit "$LIMIT"
+  if [[ $LIMIT == 0 ]]; then cp "$SAVE/shuffled/$1.json" "$OUT/shuffled_$1.json"; fi
+}
+symbolprobe() { python $HERE/symbol_probe.py "$SAVE/shuffled" "$OUT/symbol_probe_$(IFS=-; echo "$*").json" "$@"; }
 probe() { python $HERE/probe.py "$STATES" "$OUT/step1_probe.json" "$@"; }
 
 for action in "$@"; do
   echo "== $(date +%T) $action"
   read -ra words <<< "$action"
-  case ${words[0]} in save|patch|tokens|steer|probe) "${words[@]}" ;; *) echo "unknown action: $action" >&2; exit 1 ;; esac
+  case ${words[0]} in save|patch|tokens|steer|shuffled|symbolprobe|probe) "${words[@]}" ;; *) echo "unknown action: $action" >&2; exit 1 ;; esac
 done
 [[ $LIMIT != 0 ]] || python hpc/sync_results.py push "$BASE_OUTPUT_DIR"     # to the private Hugging Face repo
 echo "== $(date +%T) finished"

@@ -10,12 +10,16 @@ DEF["minds14_en"] = DEF["minds14_fr"]          # same classes and definitions
 _maps = {p: json.load(open(f"{T0}symbol_maps/{f}.json")) for p, f in FILES.items()}
 
 
-def read_answer(raw, task, prompt):
-    """(class or "not listed", True if it was named as in this prompt and not, for example, by its real name under symbols)."""
-    shown = {c: c for c in DEF[task]} if prompt == "names" else {k.lower(): v for k, v in _maps[prompt][task].items()}
+def read_shown(raw, task, shown, renamed=True):
+    """(class or "not listed", True if it was named as in this prompt and not, for example, by its real name under symbols). shown: {class: name in the prompt}."""
     kind, cls = parse(raw, task, shown)
-    if kind == "other" and prompt != "names": cls, kind = rescue(raw, shown), "listed"
+    if kind == "other" and renamed: cls, kind = rescue(raw, shown), "listed"
     return cls or "not listed", bool(cls) and kind != "hidden"
+
+
+def read_answer(raw, task, prompt):
+    shown = {c: c for c in DEF[task]} if prompt == "names" else {k.lower(): v for k, v in _maps[prompt][task].items()}
+    return read_shown(raw, task, shown, prompt != "names")
 
 
 def answer_class(raw, task, prompt): return read_answer(raw, task, prompt)[0]
