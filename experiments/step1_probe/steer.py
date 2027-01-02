@@ -1,0 +1,104 @@
+"""Steering: add one fixed shift to the last prompt token of a model, the same for every clip. The teacher model is not needed for new clips.
+
+Shift of a layer = average of (state of the teacher - state of the model) at the last prompt token, same clips and same prompt with symbols.
+It is learned on the MInDS English validation clips (both symbol sets), from the states of save_states.py.
+Choose layer and strength on the English test clips, then read French and Korean. Control: a random direction of the same length.
+
+  python experiments/step1_probe/steer.py --name qa_IT_s1 --teacher qa_Sym_s1 --checkpoint X.pt --maps DIR --states DIR --prompt symbols1 --layers 12,15 --out OUT.json
+"""
+import argparse, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scoring import read_answer
+from save_states import MAPS, join_splits, load_model, SPLITS        # before the other imports: it reads .env
+import numpy as np
+import torch
+from dataload import data_utils
+from probe import f1
+
+LEARN = ("symbols1", "symbols2")
+
+
+def shifts(folder, name, teacher, layers):
+    """{layer: average teacher - model}, English validation clips."""
+    load = lambda n: (json.load(open(f"{folder}/{n}.json")), np.load(f"{folder}/{n}.npy", mmap_mode="r"))
+    (R, H), (Q, K) = load(name), load(teacher); at = {(r["task"], r["clip"], r["prompt"]): i for i, r in enumerate(Q)}
+    use = [(i, at[r["task"], r["clip"], r["prompt"]]) for i, r in enumerate(R) if r["task"] == "minds14_en" and r["split"] == "validation" and r["prompt"] in LEARN]
+    out = {}
+    for l in layers:
+        d = np.stack([np.asarray(K[j, l - 1], "float32") - np.asarray(H[i, l - 1], "float32") for i, j in use]); m = d.mean(0)
+        size = np.linalg.norm(np.stack([np.asarray(H[i, l - 1], "float32") for i, _ in use]), axis=1).mean()
+        print(f"RESULT shift layer {l}: learned on {len(use)} states, length {np.linalg.norm(m):.1f}, a state has {size:.1f}, one clip's own difference {np.linalg.norm(d, axis=1).mean():.1f}", flush=True)
+        out[l] = m
+    return out
+
+
+class Steer:
+    """Adds `vector` to the last prompt token after layer `layer`."""
+    def __init__(self, model):
+        layers = [m for n, m in model.named_modules() if n.endswith("language_model.model.layers")]
+        assert len(layers) == 1, "decoder layers not found"
+        self.layer, self.vector, self.used = None, None, 0
+        for i, m in enumerate(layers[0]): m.register_forward_hook(self.hook(i + 1))
+
+    def hook(self, number):
+        def add(_, __, out):
+            h = out[0] if isinstance(out, tuple) else out
+            if number != self.layer or h.shape[1] == 1: return None              # the prompt pass only
+            assert h.shape[0] == 1
+            self.used += 1; h = h.clone(); h[0, -1] = (h[0, -1].float() + self.vector.to(h.device)).to(h.dtype)
+            return (h, *out[1:]) if isinstance(out, tuple) else h
+        return add
+
+
+def main():
+    p = argparse.ArgumentParser()
+    for x in ("name", "teacher", "maps", "states", "prompt", "out"): p.add_argument("--" + x, required=True)
+    p.add_argument("--checkpoint", default="")
+    p.add_argument("--layers", default="12,15,18,20")
+    p.add_argument("--strengths", default="1,2")
+    p.add_argument("--limit", type=int, default=0, help="test run: clips per split")
+    a = p.parse_args(); layers = [int(x) for x in a.layers.split(",")]; strengths = [float(x) for x in a.strengths.split(",")]
+
+    shift = shifts(a.states, a.name, a.teacher, layers)
+    names = json.load(open(f"{a.maps}/{MAPS[a.prompt]}.json")); learned = {s for q in LEARN for s in json.load(open(f"{a.maps}/{MAPS[q]}.json"))["minds14_en"].values()}
+    print("RESULT symbols in the French or Korean list that were also used to learn the shift:", sorted(learned & {s for t in ("minds14_fr", "minds14_ko") for s in names[t].values()}), flush=True)
+    clips = []
+    for task in SPLITS:
+        d, info = join_splits(task, a.limit)
+        if task == "minds14_en":                                                 # validation clips taught the shift
+            idx = [i for i, x in enumerate(info) if x["split"] == "test"]; d, info = d.select(idx), [info[i] for i in idx]
+        data_utils._DATASET_CACHE[f"{task}_test"] = d; clips += [dict(task=task, **x) for x in info]
+    saved = {(r["task"], r["clip"]): read_answer(r["raw"], r["task"], a.prompt)[0] for r in json.load(open(f"{a.states}/{a.name}.json")) if r["prompt"] == a.prompt}
+    run = load_model(a.name, a.checkpoint, [a.prompt], a.maps); steer = Steer(run.model)
+
+    def ask(layer=None, vector=None):
+        steer.layer, steer.vector, steer.used = layer, None if vector is None else torch.tensor(vector, dtype=torch.float32), 0
+        _, _, P = run.run_comprehensive_inference()
+        assert len(P) == len(clips) and all(x["dataset_type"] == c["task"] and x["true_label"].lower() == c["gold"] for x, c in zip(P, clips))
+        assert steer.used == (0 if layer is None else len(clips)), "the shift was not added exactly once per clip"
+        return [x["raw_prediction"] for x in P]
+
+    rows, before = [], None
+    def report(raw, layer, strength, kind):
+        nonlocal before
+        y = [read_answer(r, c["task"], a.prompt)[0] for r, c in zip(raw, clips)]; before = before or y
+        rows.extend(dict(c, layer=layer, strength=strength, shift=kind, raw=r, answer=v) for c, r, v in zip(clips, raw, y))
+        for t in SPLITS:
+            X = [(c["gold"], b, v) for c, b, v in zip(clips, before, y) if c["task"] == t]; g, b, v = (np.array(z) for z in zip(*X)); wrong = b != g
+            print(f"RESULT {kind:7} layer {layer} strength {strength} {t} n={len(g)}  F1 {f1(g, v):.1f}  accuracy {100 * (v == g).mean():.1f}  fixed {int((v == g)[wrong].sum())} of {wrong.sum()}"
+                  f"  broken {int((v != g)[~wrong].sum())} of {(~wrong).sum()}  not listed {100 * (v == 'not listed').mean():.0f}%", flush=True)
+        return y
+
+    y = report(ask(), None, 0, "none")
+    same = np.mean([saved[c["task"], c["clip"]] == v for c, v in zip(clips, y)]); print(f"RESULT check: {100 * same:.1f}% same answers as saved without a shift", flush=True)
+    assert same >= 0.95
+    y0 = ask(layers[0], 0 * shift[layers[0]]); assert np.mean([u == r["raw"] for u, r in zip(y0, rows)]) >= 0.99, "a shift of zero changes the answers"
+    for l in layers:
+        noise = np.random.default_rng(l).normal(size=len(shift[l])); noise *= np.linalg.norm(shift[l]) / np.linalg.norm(noise)
+        for s in strengths:
+            for kind, v in (("average", shift[l]), ("random", noise)): report(ask(l, s * v), l, s, kind)
+    os.makedirs(os.path.dirname(a.out), exist_ok=True); json.dump(rows, open(a.out, "w"))
+
+
+if __name__ == "__main__":
+    main()
