@@ -56,7 +56,7 @@ def main():
     p.add_argument("--checkpoint", default="")
     p.add_argument("--layers", default="12,15,18,20")
     p.add_argument("--strengths", default="1,2")
-    p.add_argument("--limit", type=int, default=0, help="test run: clips per split")
+    p.add_argument("--limit", type=int, default=0, help="test run: clips per task")
     a = p.parse_args(); layers = [int(x) for x in a.layers.split(",")]; strengths = [float(x) for x in a.strengths.split(",")]
 
     shift = shifts(a.states, a.name, a.teacher, layers)
@@ -64,9 +64,11 @@ def main():
     print("RESULT symbols in the French or Korean list that were also used to learn the shift:", sorted(learned & {s for t in ("minds14_fr", "minds14_ko") for s in names[t].values()}), flush=True)
     clips = []
     for task in SPLITS:
-        d, info = join_splits(task, a.limit)
+        d, info = join_splits(task, 0)
         if task == "minds14_en":                                                 # validation clips taught the shift
             idx = [i for i, x in enumerate(info) if x["split"] == "test"]; d, info = d.select(idx), [info[i] for i in idx]
+        if a.limit:                                                              # test run: spread over the classes, the clips are sorted by class
+            idx = np.linspace(0, len(info) - 1, a.limit).astype(int).tolist(); d, info = d.select(idx), [info[i] for i in idx]
         data_utils._DATASET_CACHE[f"{task}_test"] = d; clips += [dict(task=task, **x) for x in info]
     saved = {(r["task"], r["clip"]): read_answer(r["raw"], r["task"], a.prompt)[0] for r in json.load(open(f"{a.states}/{a.name}.json")) if r["prompt"] == a.prompt}
     run = load_model(a.name, a.checkpoint, [a.prompt], a.maps); steer = Steer(run.model)
@@ -93,6 +95,8 @@ def main():
     same = np.mean([saved[c["task"], c["clip"]] == v for c, v in zip(clips, y)]); print(f"RESULT check: {100 * same:.1f}% same answers as saved without a shift", flush=True)
     assert same >= 0.95
     y0 = ask(layers[0], 0 * shift[layers[0]]); assert np.mean([u == r["raw"] for u, r in zip(y0, rows)]) >= 0.99, "a shift of zero changes the answers"
+    far = ask(layers[-1], 10 * shift[layers[-1]]); moved = np.mean([u != r["raw"] for u, r in zip(far, rows)])
+    print(f"RESULT check: a shift 10 times too long changes {100 * moved:.0f}% of the answers", flush=True); assert moved > 0.2, "the shift does not reach the answer"
     for l in layers:
         noise = np.random.default_rng(l).normal(size=len(shift[l])); noise *= np.linalg.norm(shift[l]) / np.linalg.norm(noise)
         for s in strengths:
