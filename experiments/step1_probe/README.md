@@ -9,6 +9,7 @@
 | `steer.py` | Changes the model's state towards a teacher, learned on English: one average shift, or a small map; each with a control | GPU |
 | `steer_summary.py` | Steering in numbers, with the setting chosen on English | CPU |
 | `map_check.py` | Can a small map learned on English predict the teacher's state from the model's state? | CPU |
+| `lists_check.py` | Does that map learn the symbols of its training lists? One list against two, same number of pairs | CPU |
 | `patch_summary.py` | Part B in numbers: % right per layer and donor, next to the probe on the same clips | CPU |
 | `tokens_summary.py` | Summary of `copy_tokens.py`, and how the answers depend on the symbol set, per class | CPU |
 | `scoring.py` | Which class an answer names, same rules as the first paper | |
